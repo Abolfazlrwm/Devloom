@@ -88,7 +88,8 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
           : finding.severity;
       item.iconPath = new vscode.ThemeIcon(SEVERITY_ICONS[finding.severity]);
       item.tooltip = findingTooltip(finding);
-      item.contextValue = finding.fix?.text !== undefined ? 'devloom-finding-hasfix' : 'devloom-finding';
+      item.contextValue =
+        finding.fix?.text !== undefined ? 'devloom-finding-hasfix' : 'devloom-finding';
       if (finding.file !== undefined) {
         item.command = {
           title: 'Devloom: Open Finding',
@@ -189,8 +190,7 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
     if (nodes.length === 0) {
       nodes.push(
         leaf('Nothing detected', 'circle-slash', {
-          tooltip:
-            'No supported languages, package managers or frameworks were found.',
+          tooltip: 'No supported languages, package managers or frameworks were found.',
         }),
       );
     }

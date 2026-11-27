@@ -16,7 +16,14 @@ const RULES: LanguageRule[] = [
     name: 'Python',
     supported: true,
     extensions: ['.py'],
-    markers: ['requirements.txt', 'pyproject.toml', 'setup.py', 'setup.cfg', 'Pipfile', 'manage.py'],
+    markers: [
+      'requirements.txt',
+      'pyproject.toml',
+      'setup.py',
+      'setup.cfg',
+      'Pipfile',
+      'manage.py',
+    ],
   },
   {
     id: 'javascript',

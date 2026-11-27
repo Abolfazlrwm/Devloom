@@ -15,9 +15,7 @@ function makeCtx(files: string[], django: boolean): ProjectContext {
     detections: {
       languages: [],
       packageManagers: [],
-      frameworks: django
-        ? [{ id: 'django', name: 'Django', evidence: ['manage.py'] }]
-        : [],
+      frameworks: django ? [{ id: 'django', name: 'Django', evidence: ['manage.py'] }] : [],
       scripts: {},
       additionalEcosystems: [],
     },
@@ -34,10 +32,7 @@ async function runCheck(id: string, ctx: ProjectContext, fs: FakeFs) {
 describe('django.debug-true', () => {
   it('flags DEBUG = True with its line number', async () => {
     const ctx = makeCtx(['mysite/settings.py'], true);
-    const fs = new FakeFs().addFile(
-      'mysite/settings.py',
-      'A = 1\n\nDEBUG = True\n\nB = 2\n',
-    );
+    const fs = new FakeFs().addFile('mysite/settings.py', 'A = 1\n\nDEBUG = True\n\nB = 2\n');
     const findings = await runCheck('django.debug-true', ctx, fs);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({
@@ -135,7 +130,9 @@ describe('django.migrations-missing', () => {
 
   it('stays silent when migrations exist', async () => {
     const ctx = makeCtx(['app/models.py', 'app/migrations/0001_initial.py'], true);
-    const fs = new FakeFs().addFile('app/models.py', '').addFile('app/migrations/0001_initial.py', '');
+    const fs = new FakeFs()
+      .addFile('app/models.py', '')
+      .addFile('app/migrations/0001_initial.py', '');
     expect(await runCheck('django.migrations-missing', ctx, fs)).toEqual([]);
   });
 });

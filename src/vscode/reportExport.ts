@@ -18,8 +18,7 @@ export async function exportReport(
     return;
   }
 
-  const content =
-    format === 'json' ? buildJsonReport(result) : buildMarkdownReport(result);
+  const content = format === 'json' ? buildJsonReport(result) : buildMarkdownReport(result);
   const extension = format === 'json' ? 'json' : 'md';
   const target = await vscode.window.showSaveDialog({
     defaultUri: vscode.Uri.joinPath(folder.uri, `devloom-report.${extension}`),

@@ -39,12 +39,7 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
 
 /** Area of the workspace a finding belongs to. */
 export type FindingCategory =
-  | 'dependencies'
-  | 'environment'
-  | 'framework'
-  | 'security'
-  | 'vcs'
-  | 'tooling';
+  'dependencies' | 'environment' | 'framework' | 'security' | 'vcs' | 'tooling';
 
 /** A suggested fix. DEVLOOM is read-only: fixes are copyable text only. */
 export interface Fix {

@@ -57,7 +57,11 @@ describe('environment checks', () => {
     const fs = new FakeFs().addFile('.env', 'A=1\n').addFile('.gitignore', 'node_modules\n');
     const findings = await byId(environmentChecks).get('env.gitignore-env')!.run(ctx, fs);
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ severity: 'error', category: 'security', file: '.gitignore' });
+    expect(findings[0]).toMatchObject({
+      severity: 'error',
+      category: 'security',
+      file: '.gitignore',
+    });
     expect(findings[0].fix?.text).toContain('.env');
   });
 

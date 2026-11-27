@@ -48,7 +48,11 @@ const MAX_PYTHON_FILES_TO_SCAN = 150;
 
 const EVIDENCE_LIMIT = 5;
 
-function addDetection(map: Map<string, FrameworkDetection>, rule: FrameworkRule, evidence: string): void {
+function addDetection(
+  map: Map<string, FrameworkDetection>,
+  rule: FrameworkRule,
+  evidence: string,
+): void {
   const existing = map.get(rule.id);
   if (existing) {
     if (!existing.evidence.includes(evidence) && existing.evidence.length < EVIDENCE_LIMIT) {

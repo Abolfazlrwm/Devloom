@@ -1,0 +1,16 @@
+.vscode/**
+.github/**
+src/**
+test/**
+coverage/**
+node_modules/**
+media/make_icon.py
+esbuild.mjs
+eslint.config.mjs
+tsconfig.json
+vitest.config.ts
+.prettierrc
+.prettierignore
+pnpm-lock.yaml
+**/*.map
+**/*.test.*

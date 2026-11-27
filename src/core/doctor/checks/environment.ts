@@ -33,7 +33,9 @@ export const environmentChecks: readonly Check[] = [
         file: '.gitignore',
         fix: {
           description: 'Ignore .env in git.',
-          text: missingGitignore ? 'Create .gitignore containing:\n.env' : 'Add to .gitignore:\n.env',
+          text: missingGitignore
+            ? 'Create .gitignore containing:\n.env'
+            : 'Add to .gitignore:\n.env',
         },
       };
       return [finding];

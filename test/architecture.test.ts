@@ -25,10 +25,9 @@ describe('architecture boundary', () => {
       const source = readFileSync(file, 'utf8');
       expect(source, `${file} imports vscode`).not.toMatch(/from\s+['"]vscode['"]/);
       expect(source, `${file} requires vscode`).not.toMatch(/require\(['"]vscode['"]\)/);
-      expect(
-        source,
-        `${file} imports a node builtin`,
-      ).not.toMatch(/from\s+['"](node:)?(fs|path|os|child_process|process)['"]/);
+      expect(source, `${file} imports a node builtin`).not.toMatch(
+        /from\s+['"](node:)?(fs|path|os|child_process|process)['"]/,
+      );
     }
   });
 });

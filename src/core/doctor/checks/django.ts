@@ -155,7 +155,8 @@ export const djangoChecks: readonly Check[] = [
           severity: 'hint',
           category: 'framework',
           title: `App "${appName}" has models but no migrations`,
-          detail: 'Models exist without a migrations folder; the database schema cannot be created.',
+          detail:
+            'Models exist without a migrations folder; the database schema cannot be created.',
           file,
           fix: {
             description: 'Generate the initial migrations for this app.',
