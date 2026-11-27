@@ -16,6 +16,7 @@ export interface CommandSpec {
 
 export const COMMAND_SPECS = [
   { id: 'devloom.projectOverview', title: 'Devloom: Project Overview' },
+  { id: 'devloom.analyzeWorkspace', title: 'Devloom: Analyze Workspace' },
 ] as const satisfies readonly CommandSpec[];
 
 export type CommandId = (typeof COMMAND_SPECS)[number]['id'];

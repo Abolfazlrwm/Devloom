@@ -27,15 +27,29 @@
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
-    "onCommand:devloom.projectOverview"
+    "onView:devloom.overview",
+    "onCommand:devloom.projectOverview",
+    "onCommand:devloom.analyzeWorkspace"
   ],
   "contributes": {
     "commands": [
       {
         "command": "devloom.projectOverview",
         "title": "Devloom: Project Overview"
+      },
+      {
+        "command": "devloom.analyzeWorkspace",
+        "title": "Devloom: Analyze Workspace"
       }
-    ]
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "devloom.overview",
+          "name": "DEVLOOM — Workspace Doctor"
+        }
+      ]
+    }
   },
   "packageManager": "pnpm@9.15.9",
   "scripts": {
