@@ -26,6 +26,17 @@
     "node"
   ],
   "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:devloom.projectOverview"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "devloom.projectOverview",
+        "title": "Devloom: Project Overview"
+      }
+    ]
+  },
   "packageManager": "pnpm@9.15.9",
   "scripts": {
     "vscode:prepublish": "node esbuild.mjs --production",
