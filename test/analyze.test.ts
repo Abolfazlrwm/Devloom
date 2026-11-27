@@ -20,8 +20,12 @@ describe('analyzeWorkspace', () => {
     expect(result.context.detections.frameworks.map((f) => f.id)).toContain('django');
     expect(result.findings.map((f) => f.id)).toEqual([
       'env.gitignore-env',
+      'django.debug-true',
+      'django.secret-key-unsafe',
       'env.example-out-of-sync',
+      'django.allowed-hosts-empty',
       'env.venv-missing',
+      'django.migrations-missing',
     ]);
     expect(result.checkResults.map((r) => r.checkId)).toEqual([
       'deps.package-json-invalid',
@@ -34,6 +38,10 @@ describe('analyzeWorkspace', () => {
       'env.example-missing',
       'env.example-out-of-sync',
       'env.venv-missing',
+      'django.debug-true',
+      'django.secret-key-unsafe',
+      'django.allowed-hosts-empty',
+      'django.migrations-missing',
     ]);
     expect(result.context.trusted).toBe(true);
   });
@@ -68,7 +76,7 @@ describe('analyzeWorkspace', () => {
       'Detecting frameworks and scripts',
       'Running doctor checks',
     ]);
-    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(10);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(14);
     expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 
