@@ -35,6 +35,10 @@
     "onCommand:devloom.exportReportJson",
     "onCommand:devloom.exportReportMarkdown"
   ],
+  "untrustedWorkspaces": {
+    "supported": "limited",
+    "description": "DEVLOOM performs a strictly read-only analysis. In untrusted workspaces it additionally skips checks that inspect environment file contents."
+  },
   "contributes": {
     "commands": [
       {
@@ -78,6 +82,50 @@
           "name": "DEVLOOM — Workspace Doctor"
         }
       ]
+    },
+    "configuration": {
+      "title": "Devloom",
+      "properties": {
+        "devloom.analysis.maxFiles": {
+          "type": "number",
+          "default": 5000,
+          "minimum": 100,
+          "maximum": 100000,
+          "description": "Maximum number of files collected during a workspace scan."
+        },
+        "devloom.analysis.excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "node_modules",
+            ".git",
+            "venv",
+            ".venv",
+            "dist",
+            "build",
+            "out",
+            "coverage",
+            "__pycache__",
+            ".tox",
+            ".mypy_cache",
+            ".pytest_cache",
+            ".next",
+            ".cache",
+            "target",
+            ".idea",
+            ".vscode-test"
+          ],
+          "description": "Directory names skipped during the workspace scan."
+        },
+        "devloom.analysis.maxReadChars": {
+          "type": "number",
+          "default": 200000,
+          "minimum": 1000,
+          "description": "Files longer than this many characters are skipped while reading."
+        }
+      }
     }
   },
   "packageManager": "pnpm@9.15.9",

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { analyzeWorkspace } from '../core/analyzer/analyze';
 import type { AnalysisResult } from '../core/types';
+import { loadAnalysisConfig } from './config';
 import { VsCodeFileReader } from './fileReader';
 
 /**
@@ -82,6 +83,7 @@ export class AnalyzerService implements vscode.Disposable {
             workspaceName: folder.name,
             trusted,
             fs,
+            config: loadAnalysisConfig(),
             signal: controller.signal,
             onProgress: (message, increment) => {
               progress.report({ message, increment: increment ?? 0 });

@@ -20,6 +20,11 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerTreeDataProvider('devloom.overview', tree),
     analyzer,
     analyzer.onDidChangeResult((result) => tree.setResult(result)),
+    vscode.workspace.onDidGrantWorkspaceTrust(() => {
+      void vscode.window.showInformationMessage(
+        'Devloom: workspace trust granted. Re-run the analysis to refresh results.',
+      );
+    }),
   );
 
   registerCommands(context, services);
