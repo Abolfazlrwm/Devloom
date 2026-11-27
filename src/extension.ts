@@ -7,6 +7,7 @@
  */
 
 import * as vscode from 'vscode';
+import { AiService } from './vscode/aiService';
 import { AnalyzerService } from './vscode/analyzerService';
 import { registerCommands } from './vscode/commands';
 import { DevloomTree } from './vscode/tree';
@@ -14,7 +15,8 @@ import { DevloomTree } from './vscode/tree';
 export function activate(context: vscode.ExtensionContext): void {
   const tree = new DevloomTree();
   const analyzer = new AnalyzerService();
-  const services = { analyzer, tree };
+  const ai = new AiService(context.secrets, context.globalState);
+  const services = { analyzer, tree, ai };
 
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('devloom.overview', tree),

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { COMMAND_SPECS, type CommandId } from '../core/commands';
 import type { Finding } from '../core/types';
+import type { AiService } from './aiService';
 import type { AnalyzerService } from './analyzerService';
 import { exportReport } from './reportExport';
 import type { DevloomTree } from './tree';
@@ -8,6 +9,7 @@ import type { DevloomTree } from './tree';
 export interface DevloomServices {
   analyzer: AnalyzerService;
   tree: DevloomTree;
+  ai: AiService;
 }
 
 type HandlerFactory = (
@@ -96,7 +98,47 @@ const handlers: Record<CommandId, HandlerFactory> = {
   'devloom.exportReportJson': (_context, services) => () => exportReport(services.analyzer, 'json'),
   'devloom.exportReportMarkdown': (_context, services) => () =>
     exportReport(services.analyzer, 'markdown'),
+  'devloom.aiConfigure': (_context, services) => () => configureApiKey(services),
+  'devloom.aiExplainFinding': (_context, services) => (arg) =>
+    explainFinding(services, asFinding(arg)),
 };
+
+async function configureApiKey(services: DevloomServices): Promise<void> {
+  const key = await vscode.window.showInputBox({
+    title: 'Devloom AI: OpenAI API key',
+    prompt:
+      'Stored in VS Code SecretStorage on this machine. Leave empty to remove the stored key.',
+    password: true,
+    ignoreFocusOut: true,
+  });
+  if (key === undefined) return;
+  if (key.trim() === '') {
+    await services.ai.deleteApiKey();
+    void vscode.window.showInformationMessage('Devloom AI: stored API key removed.');
+    return;
+  }
+  await services.ai.setApiKey(key.trim());
+  void vscode.window.showInformationMessage(
+    'Devloom AI: API key stored. Enable devloom.ai.enabled to use the assistant.',
+  );
+}
+
+async function explainFinding(
+  services: DevloomServices,
+  finding: Finding | undefined,
+): Promise<void> {
+  const context = services.analyzer.result?.context;
+  if (finding === undefined || context === undefined) {
+    void vscode.window.showWarningMessage(
+      'Devloom AI: select a finding after running an analysis.',
+    );
+    return;
+  }
+  const explanation = await services.ai.explainFinding(finding, context);
+  if (explanation === undefined) return;
+  const document = await vscode.workspace.openTextDocument({ content: explanation });
+  void vscode.window.showTextDocument(document, { preview: true });
+}
 
 /** Registers every DEVLOOM command with VS Code. */
 export function registerCommands(
