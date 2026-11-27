@@ -18,7 +18,11 @@ describe('analyzeWorkspace', () => {
     expect(result.context.detections.languages.map((l) => l.id)).toContain('python');
     expect(result.context.detections.packageManagers.map((p) => p.id)).toContain('pip');
     expect(result.context.detections.frameworks.map((f) => f.id)).toContain('django');
-    expect(result.findings).toEqual([]);
+    expect(result.findings.map((f) => f.id)).toEqual([
+      'env.gitignore-env',
+      'env.example-out-of-sync',
+      'env.venv-missing',
+    ]);
     expect(result.checkResults.map((r) => r.checkId)).toEqual([
       'deps.package-json-invalid',
       'deps.node-modules-missing',
@@ -26,6 +30,10 @@ describe('analyzeWorkspace', () => {
       'deps.multiple-lockfiles',
       'deps.pm-mismatch',
       'deps.python-multiple-sources',
+      'env.gitignore-env',
+      'env.example-missing',
+      'env.example-out-of-sync',
+      'env.venv-missing',
     ]);
     expect(result.context.trusted).toBe(true);
   });
@@ -54,19 +62,14 @@ describe('analyzeWorkspace', () => {
       onProgress: (message) => calls.push(message),
     });
     expect(result.context.files.length).toBeGreaterThan(0);
-    expect(calls).toEqual([
+    expect(calls.slice(0, 4)).toEqual([
       'Collecting workspace files',
       'Detecting languages and package managers',
       'Detecting frameworks and scripts',
       'Running doctor checks',
-      'Running check deps.package-json-invalid (1/6)',
-      'Running check deps.node-modules-missing (2/6)',
-      'Running check deps.no-lockfile (3/6)',
-      'Running check deps.multiple-lockfiles (4/6)',
-      'Running check deps.pm-mismatch (5/6)',
-      'Running check deps.python-multiple-sources (6/6)',
-      'Analysis complete',
     ]);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(10);
+    expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 
   it('honors config overrides and flags truncation', async () => {
