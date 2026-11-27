@@ -1,5 +1,7 @@
 # DEVLOOM — Workspace Doctor
 
+[![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
+
 DEVLOOM is a VS Code extension that reads your workspace, detects environment
 problems, and suggests fixes.
 
