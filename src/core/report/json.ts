@@ -1,0 +1,87 @@
+import type { AnalysisResult, Severity } from '../types';
+import { DEVLOOM_VERSION } from './meta';
+
+interface JsonReport {
+  generator: 'devloom';
+  version: string;
+  generatedAt: string;
+  workspace: {
+    name: string;
+    root: string;
+    trusted: boolean;
+    filesScanned: number;
+    truncated: boolean;
+  };
+  detections: {
+    languages: Array<{ id: string; name: string; supported: boolean; evidence: string[] }>;
+    packageManagers: Array<{
+      id: string;
+      name: string;
+      ecosystem: string;
+      lockfile?: string;
+      evidence: string[];
+    }>;
+    frameworks: Array<{ id: string; name: string; evidence: string[] }>;
+    scripts: Record<string, string>;
+    additionalEcosystems: string[];
+  };
+  summary: {
+    total: number;
+    bySeverity: Record<Severity, number>;
+  };
+  findings: Array<{
+    id: string;
+    severity: Severity;
+    category: string;
+    title: string;
+    detail?: string;
+    file?: string;
+    line?: number;
+    fix?: { description: string; text?: string };
+  }>;
+  checks: Array<{ id: string; findings: number; durationMs: number; error?: string }>;
+}
+
+/**
+ * Builds the JSON report for an analysis result.
+ *
+ * All file paths are workspace-relative with forward slashes, and `.env`
+ * values never appear anywhere in the output (only key names do).
+ */
+export function buildJsonReport(result: AnalysisResult): string {
+  const bySeverity: Record<Severity, number> = { error: 0, warning: 0, info: 0, hint: 0 };
+  for (const finding of result.findings) bySeverity[finding.severity] += 1;
+
+  const { context } = result;
+  const report: JsonReport = {
+    generator: 'devloom',
+    version: DEVLOOM_VERSION,
+    generatedAt: result.finishedAt,
+    workspace: {
+      name: context.workspaceName,
+      root: context.root,
+      trusted: context.trusted,
+      filesScanned: context.files.length,
+      truncated: context.truncated,
+    },
+    detections: {
+      languages: context.detections.languages,
+      packageManagers: context.detections.packageManagers,
+      frameworks: context.detections.frameworks,
+      scripts: context.detections.scripts,
+      additionalEcosystems: context.detections.additionalEcosystems,
+    },
+    summary: {
+      total: result.findings.length,
+      bySeverity,
+    },
+    findings: result.findings,
+    checks: result.checkResults.map((check) => ({
+      id: check.checkId,
+      findings: check.findings.length,
+      durationMs: check.durationMs,
+      ...(check.error === undefined ? {} : { error: check.error }),
+    })),
+  };
+  return `${JSON.stringify(report, null, 2)}\n`;
+}
