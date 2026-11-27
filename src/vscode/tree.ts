@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { AnalysisResult } from '../core/types';
+import type { AnalysisResult, Finding, Severity } from '../core/types';
 
 export type DevloomNode =
   | {
@@ -16,11 +16,40 @@ export type DevloomNode =
       tooltip?: string;
       icon: vscode.ThemeIcon;
       command?: string;
-    };
+    }
+  | { kind: 'finding'; finding: Finding };
 
-function leaf(label: string, icon: string, options: Partial<Extract<DevloomNode, { kind: 'leaf' }>> = {}): DevloomNode {
+const SEVERITY_ICONS: Record<Severity, string> = {
+  error: 'error',
+  warning: 'warning',
+  info: 'info',
+  hint: 'lightbulb',
+};
+
+function leaf(
+  label: string,
+  icon: string,
+  options: Partial<Extract<DevloomNode, { kind: 'leaf' }>> = {},
+): DevloomNode {
   return { kind: 'leaf', label, icon: new vscode.ThemeIcon(icon), ...options };
 }
+
+function findingTooltip(finding: Finding): string {
+  const lines: string[] = [`${finding.severity.toUpperCase()} — ${finding.title}`];
+  if (finding.detail !== undefined) lines.push('', finding.detail);
+  if (finding.fix !== undefined) {
+    lines.push('', `Suggested fix: ${finding.fix.description}`);
+    if (finding.fix.text !== undefined) lines.push('', finding.fix.text);
+  }
+  return lines.join('\n');
+}
+
+const SEVERITY_GROUPS: Array<{ severity: Severity; label: string; expanded: boolean }> = [
+  { severity: 'error', label: 'Errors', expanded: true },
+  { severity: 'warning', label: 'Warnings', expanded: true },
+  { severity: 'info', label: 'Info', expanded: false },
+  { severity: 'hint', label: 'Hints', expanded: false },
+];
 
 /**
  * Native TreeView provider for the DEVLOOM sidebar. Uses TreeItems only —
@@ -49,6 +78,27 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
       item.contextValue = 'devloom-section';
       return item;
     }
+
+    if (node.kind === 'finding') {
+      const finding = node.finding;
+      const item = new vscode.TreeItem(finding.title, vscode.TreeItemCollapsibleState.None);
+      item.description =
+        finding.file !== undefined
+          ? `${finding.file}${finding.line !== undefined ? `:${finding.line}` : ''}`
+          : finding.severity;
+      item.iconPath = new vscode.ThemeIcon(SEVERITY_ICONS[finding.severity]);
+      item.tooltip = findingTooltip(finding);
+      item.contextValue = finding.fix?.text !== undefined ? 'devloom-finding-hasfix' : 'devloom-finding';
+      if (finding.file !== undefined) {
+        item.command = {
+          title: 'Devloom: Open Finding',
+          command: 'devloom.openFinding',
+          arguments: [finding],
+        };
+      }
+      return item;
+    }
+
     const item = new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.None);
     if (node.description !== undefined) item.description = node.description;
     if (node.tooltip !== undefined) item.tooltip = node.tooltip;
@@ -78,9 +128,27 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
 
     const { context, findings } = this.result;
     return [
-      { kind: 'section', label: 'Workspace Overview', icon: new vscode.ThemeIcon('root-folder'), expanded: true, children: this.overviewChildren() },
-      { kind: 'section', label: 'Findings', icon: new vscode.ThemeIcon('pulse'), expanded: true, children: this.findingsChildren(findings.length) },
-      { kind: 'section', label: 'Scan Details', icon: new vscode.ThemeIcon('info'), expanded: false, children: this.scanChildren(context.files.length, context.truncated) },
+      {
+        kind: 'section',
+        label: 'Workspace Overview',
+        icon: new vscode.ThemeIcon('root-folder'),
+        expanded: true,
+        children: this.overviewChildren(),
+      },
+      {
+        kind: 'section',
+        label: `Findings (${findings.length})`,
+        icon: new vscode.ThemeIcon('pulse'),
+        expanded: true,
+        children: this.findingsChildren(findings),
+      },
+      {
+        kind: 'section',
+        label: 'Scan Details',
+        icon: new vscode.ThemeIcon('info'),
+        expanded: false,
+        children: this.scanChildren(context.files.length, context.truncated),
+      },
     ];
   }
 
@@ -119,22 +187,37 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
     }
 
     if (nodes.length === 0) {
-      nodes.push(leaf('Nothing detected', 'circle-slash', {
-        tooltip: 'No supported languages, package managers or frameworks were found.',
-      }));
+      nodes.push(
+        leaf('Nothing detected', 'circle-slash', {
+          tooltip:
+            'No supported languages, package managers or frameworks were found.',
+        }),
+      );
     }
     return nodes;
   }
 
-  private findingsChildren(count: number): DevloomNode[] {
-    if (count === 0) {
+  private findingsChildren(findings: Finding[]): DevloomNode[] {
+    if (findings.length === 0) {
       return [
-        leaf('No findings yet', 'check-all', {
-          description: 'doctor engine arrives in 0.1.0',
+        leaf('Workspace looks healthy', 'check-all', {
+          tooltip: 'No problems were found by the doctor checks.',
         }),
       ];
     }
-    return [leaf(`${count} findings`, 'pulse', { description: 'details arrive with the doctor engine' })];
+    return SEVERITY_GROUPS.flatMap((group) => {
+      const groupFindings = findings.filter((f) => f.severity === group.severity);
+      if (groupFindings.length === 0) return [];
+      return [
+        {
+          kind: 'section' as const,
+          label: `${group.label} (${groupFindings.length})`,
+          icon: new vscode.ThemeIcon(SEVERITY_ICONS[group.severity]),
+          expanded: group.expanded,
+          children: groupFindings.map((finding) => ({ kind: 'finding' as const, finding })),
+        },
+      ];
+    });
   }
 
   private scanChildren(fileCount: number, truncated: boolean): DevloomNode[] {

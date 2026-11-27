@@ -42,6 +42,19 @@ export class AnalyzerService implements vscode.Disposable {
       if (result !== undefined) {
         this.current = result;
         this.emitter.fire(result);
+        const counts = { error: 0, warning: 0, info: 0, hint: 0 };
+        for (const finding of result.findings) counts[finding.severity] += 1;
+        const parts = [
+          `${counts.error} ${counts.error === 1 ? 'error' : 'errors'}`,
+          `${counts.warning} ${counts.warning === 1 ? 'warning' : 'warnings'}`,
+        ];
+        if (counts.info > 0) parts.push(`${counts.info} info`);
+        if (counts.hint > 0) parts.push(`${counts.hint} hints`);
+        const summary =
+          result.findings.length === 0
+            ? 'no findings — workspace looks healthy.'
+            : `${result.findings.length} findings (${parts.join(', ')}).`;
+        void vscode.window.showInformationMessage(`Devloom: analysis finished, ${summary}`);
       }
       return result;
     } finally {
