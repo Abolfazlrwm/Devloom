@@ -33,7 +33,9 @@
     "onCommand:devloom.openFinding",
     "onCommand:devloom.copyFix",
     "onCommand:devloom.exportReportJson",
-    "onCommand:devloom.exportReportMarkdown"
+    "onCommand:devloom.exportReportMarkdown",
+    "onCommand:devloom.aiConfigure",
+    "onCommand:devloom.aiExplainFinding"
   ],
   "untrustedWorkspaces": {
     "supported": "limited",
@@ -64,6 +66,14 @@
       {
         "command": "devloom.exportReportMarkdown",
         "title": "Devloom: Export Report (Markdown)"
+      },
+      {
+        "command": "devloom.aiConfigure",
+        "title": "Devloom: Configure AI Assistant"
+      },
+      {
+        "command": "devloom.aiExplainFinding",
+        "title": "Devloom: Explain Finding with AI"
       }
     ],
     "menus": {
@@ -72,6 +82,11 @@
           "command": "devloom.copyFix",
           "when": "view == devloom.overview && viewItem == devloom-finding-hasfix",
           "group": "inline"
+        },
+        {
+          "command": "devloom.aiExplainFinding",
+          "when": "view == devloom.overview && viewItem =~ /^devloom-finding/",
+          "group": "devloom"
         }
       ]
     },
@@ -124,6 +139,16 @@
           "default": 200000,
           "minimum": 1000,
           "description": "Files longer than this many characters are skipped while reading."
+        },
+        "devloom.ai.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the optional BYOK AI assistant. When enabled, finding metadata (never file contents or environment values) is sent to OpenAI after explicit consent."
+        },
+        "devloom.ai.model": {
+          "type": "string",
+          "default": "gpt-4o-mini",
+          "description": "OpenAI chat model used by the AI assistant."
         }
       }
     }

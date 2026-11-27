@@ -21,6 +21,8 @@ export const COMMAND_SPECS = [
   { id: 'devloom.copyFix', title: 'Devloom: Copy Fix' },
   { id: 'devloom.exportReportJson', title: 'Devloom: Export Report (JSON)' },
   { id: 'devloom.exportReportMarkdown', title: 'Devloom: Export Report (Markdown)' },
+  { id: 'devloom.aiConfigure', title: 'Devloom: Configure AI Assistant' },
+  { id: 'devloom.aiExplainFinding', title: 'Devloom: Explain Finding with AI' },
 ] as const satisfies readonly CommandSpec[];
 
 export type CommandId = (typeof COMMAND_SPECS)[number]['id'];
