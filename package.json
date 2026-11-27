@@ -1,0 +1,50 @@
+{
+  "name": "devloom",
+  "displayName": "DEVLOOM — Workspace Doctor",
+  "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes.",
+  "version": "0.1.0",
+  "publisher": "Abolfazlrwm",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Abolfazlrwm/Devloom.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "keywords": [
+    "workspace",
+    "doctor",
+    "environment",
+    "diagnostics",
+    "django",
+    "node"
+  ],
+  "main": "./dist/extension.js",
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.11",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "eslint": "^9.12.0",
+    "prettier": "^3.3.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.8.0",
+    "vitest": "^2.1.2"
+  }
+}
