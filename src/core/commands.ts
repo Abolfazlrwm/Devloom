@@ -1,0 +1,21 @@
+/**
+ * Central registry of DEVLOOM command metadata.
+ *
+ * This is the single source of truth for command identifiers and titles. The
+ * VS Code layer (`src/vscode/commands.ts`) registers handlers for every spec
+ * listed here, and `package.json` must declare the same ids under
+ * `contributes.commands` and `activationEvents` (enforced by
+ * `test/commands.test.ts`).
+ */
+export interface CommandSpec {
+  /** VS Code command identifier, always prefixed with `devloom.` */
+  id: string;
+  /** Human-readable command title, always prefixed with `Devloom: ` */
+  title: string;
+}
+
+export const COMMAND_SPECS = [
+  { id: 'devloom.projectOverview', title: 'Devloom: Project Overview' },
+] as const satisfies readonly CommandSpec[];
+
+export type CommandId = (typeof COMMAND_SPECS)[number]['id'];
