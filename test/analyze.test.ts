@@ -19,7 +19,14 @@ describe('analyzeWorkspace', () => {
     expect(result.context.detections.packageManagers.map((p) => p.id)).toContain('pip');
     expect(result.context.detections.frameworks.map((f) => f.id)).toContain('django');
     expect(result.findings).toEqual([]);
-    expect(result.checkResults).toEqual([]);
+    expect(result.checkResults.map((r) => r.checkId)).toEqual([
+      'deps.package-json-invalid',
+      'deps.node-modules-missing',
+      'deps.no-lockfile',
+      'deps.multiple-lockfiles',
+      'deps.pm-mismatch',
+      'deps.python-multiple-sources',
+    ]);
     expect(result.context.trusted).toBe(true);
   });
 
@@ -52,6 +59,12 @@ describe('analyzeWorkspace', () => {
       'Detecting languages and package managers',
       'Detecting frameworks and scripts',
       'Running doctor checks',
+      'Running check deps.package-json-invalid (1/6)',
+      'Running check deps.node-modules-missing (2/6)',
+      'Running check deps.no-lockfile (3/6)',
+      'Running check deps.multiple-lockfiles (4/6)',
+      'Running check deps.pm-mismatch (5/6)',
+      'Running check deps.python-multiple-sources (6/6)',
       'Analysis complete',
     ]);
   });
