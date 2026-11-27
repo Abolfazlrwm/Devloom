@@ -7,12 +7,24 @@
  */
 
 import * as vscode from 'vscode';
+import { AnalyzerService } from './vscode/analyzerService';
 import { registerCommands } from './vscode/commands';
+import { DevloomTree } from './vscode/tree';
 
 export function activate(context: vscode.ExtensionContext): void {
-  registerCommands(context);
+  const tree = new DevloomTree();
+  const analyzer = new AnalyzerService();
+  const services = { analyzer, tree };
+
+  context.subscriptions.push(
+    vscode.window.registerTreeDataProvider('devloom.overview', tree),
+    analyzer,
+    analyzer.onDidChangeResult((result) => tree.setResult(result)),
+  );
+
+  registerCommands(context, services);
 }
 
 export function deactivate(): void {
-  // Nothing to clean up.
+  // AnalyzerService disposes itself through the extension subscriptions.
 }
