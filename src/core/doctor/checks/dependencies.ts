@@ -116,8 +116,9 @@ export const dependencyChecks: readonly Check[] = [
       const summary = await readPackageJsonSummary(ctx, fs);
       const fieldPm = summary?.packageManager?.split('@')[0];
       const preferred =
-        present.find((f) => f === `${fieldPm}-lock.yaml` || (fieldPm === 'npm' && f === 'package-lock.json')) ??
-        present[0];
+        present.find(
+          (f) => f === `${fieldPm}-lock.yaml` || (fieldPm === 'npm' && f === 'package-lock.json'),
+        ) ?? present[0];
       const toRemove = present.filter((f) => f !== preferred);
       const finding: Finding = {
         id: 'deps.multiple-lockfiles',

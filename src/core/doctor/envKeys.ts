@@ -11,9 +11,7 @@ export function parseEnvKeyNames(content: string): string[] {
   for (const rawLine of content.split(/\r?\n/)) {
     const line = rawLine.trim();
     if (line === '' || line.startsWith('#')) continue;
-    const withoutExport = line.startsWith('export ')
-      ? line.slice('export '.length).trim()
-      : line;
+    const withoutExport = line.startsWith('export ') ? line.slice('export '.length).trim() : line;
     const match = /^([A-Za-z_][A-Za-z0-9_]*)\s*=/.exec(withoutExport);
     if (match && !keys.includes(match[1])) {
       keys.push(match[1]);

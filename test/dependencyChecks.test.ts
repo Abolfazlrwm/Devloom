@@ -38,7 +38,9 @@ const byId = (checks: readonly Check[]) => new Map(checks.map((c) => [c.id, c] a
 describe('dependency checks', () => {
   it('flags missing node_modules with an install fix', async () => {
     const ctx = makeCtx(['package.json', 'pnpm-lock.yaml'], [pm('pnpm', 'pnpm-lock.yaml')]);
-    const fs = new FakeFs().addFile('package.json', '{"packageManager":"pnpm@9.15.9"}').addFile('pnpm-lock.yaml', '');
+    const fs = new FakeFs()
+      .addFile('package.json', '{"packageManager":"pnpm@9.15.9"}')
+      .addFile('pnpm-lock.yaml', '');
     const findings = await byId(dependencyChecks).get('deps.node-modules-missing')!.run(ctx, fs);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({
@@ -68,9 +70,10 @@ describe('dependency checks', () => {
   });
 
   it('flags multiple node lockfiles and prefers the declared package manager', async () => {
-    const ctx = makeCtx(['package.json', 'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'], [
-      pm('pnpm', 'pnpm-lock.yaml'),
-    ]);
+    const ctx = makeCtx(
+      ['package.json', 'pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'],
+      [pm('pnpm', 'pnpm-lock.yaml')],
+    );
     const fs = new FakeFs()
       .addFile('package.json', '{"packageManager":"pnpm@9.15.9"}')
       .addFile('pnpm-lock.yaml', '')
@@ -86,7 +89,9 @@ describe('dependency checks', () => {
 
   it('flags packageManager field mismatches', async () => {
     const ctx = makeCtx(['package.json', 'pnpm-lock.yaml'], [pm('pnpm', 'pnpm-lock.yaml')]);
-    const fs = new FakeFs().addFile('package.json', '{"packageManager":"npm@10.0.0"}').addFile('pnpm-lock.yaml', '');
+    const fs = new FakeFs()
+      .addFile('package.json', '{"packageManager":"npm@10.0.0"}')
+      .addFile('pnpm-lock.yaml', '');
     const findings = await byId(dependencyChecks).get('deps.pm-mismatch')!.run(ctx, fs);
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({ severity: 'warning', file: 'package.json' });

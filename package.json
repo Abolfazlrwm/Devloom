@@ -1,10 +1,11 @@
 {
   "name": "devloom",
-  "displayName": "DEVLOOM — Workspace Doctor",
+  "displayName": "DEVLOOM \u2014 Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes.",
   "version": "0.1.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
+  "icon": "media/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/Abolfazlrwm/Devloom.git"
@@ -94,7 +95,7 @@
       "explorer": [
         {
           "id": "devloom.overview",
-          "name": "DEVLOOM — Workspace Doctor"
+          "name": "DEVLOOM \u2014 Workspace Doctor"
         }
       ]
     },
@@ -162,11 +163,13 @@
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "vsix": "vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^20.16.11",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.1.0",
     "esbuild": "^0.24.0",
     "eslint": "^9.12.0",
     "prettier": "^3.3.3",

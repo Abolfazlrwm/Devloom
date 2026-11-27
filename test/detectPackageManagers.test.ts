@@ -8,8 +8,9 @@ const MAX_CHARS = DEFAULT_ANALYSIS_CONFIG.maxReadChars;
 
 async function walked(name: string) {
   const fs = loadFixture(name);
-  const files = (await walkFiles(fs, { excluded: DEFAULT_ANALYSIS_CONFIG.excluded, maxFiles: 5000 }))
-    .files;
+  const files = (
+    await walkFiles(fs, { excluded: DEFAULT_ANALYSIS_CONFIG.excluded, maxFiles: 5000 })
+  ).files;
   return { fs, files };
 }
 
@@ -54,7 +55,10 @@ describe('detectPackageManagers', () => {
     for (const [file, id, lockfile] of cases) {
       fs.addFile(file, '');
       const pms = await detectPackageManagers([...base, file], fs, MAX_CHARS);
-      expect(pms.find((pm) => pm.id === id), file).toBeDefined();
+      expect(
+        pms.find((pm) => pm.id === id),
+        file,
+      ).toBeDefined();
       if (lockfile) {
         expect(pms.find((pm) => pm.id === id)?.lockfile).toBe(lockfile);
       }

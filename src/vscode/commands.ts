@@ -88,12 +88,10 @@ const handlers: Record<CommandId, HandlerFactory> = {
       void vscode.window.showWarningMessage('Devloom: this finding has no copyable fix.');
       return;
     }
-    void vscode.env.clipboard
-      .writeText(text)
-      .then(
-        () => vscode.window.showInformationMessage('Devloom: fix copied to clipboard.'),
-        () => vscode.window.showErrorMessage('Devloom: could not copy to clipboard.'),
-      );
+    void vscode.env.clipboard.writeText(text).then(
+      () => vscode.window.showInformationMessage('Devloom: fix copied to clipboard.'),
+      () => vscode.window.showErrorMessage('Devloom: could not copy to clipboard.'),
+    );
   },
   'devloom.exportReportJson': (_context, services) => () => exportReport(services.analyzer, 'json'),
   'devloom.exportReportMarkdown': (_context, services) => () =>

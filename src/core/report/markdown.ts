@@ -44,17 +44,19 @@ export function buildMarkdownReport(result: AnalysisResult): string {
   const { detections } = context;
   lines.push(
     `- **Languages:** ${
-      detections.languages.map((l) => `${l.name} (${l.supported ? 'analyzed' : 'detected only'})`).join(', ') || 'none'
+      detections.languages
+        .map((l) => `${l.name} (${l.supported ? 'analyzed' : 'detected only'})`)
+        .join(', ') || 'none'
     }`,
   );
   lines.push(
     `- **Package managers:** ${
-      detections.packageManagers.map((p) => `${p.name}${p.lockfile ? ` (${p.lockfile})` : ''}`).join(', ') || 'none'
+      detections.packageManagers
+        .map((p) => `${p.name}${p.lockfile ? ` (${p.lockfile})` : ''}`)
+        .join(', ') || 'none'
     }`,
   );
-  lines.push(
-    `- **Frameworks:** ${detections.frameworks.map((f) => f.name).join(', ') || 'none'}`,
-  );
+  lines.push(`- **Frameworks:** ${detections.frameworks.map((f) => f.name).join(', ') || 'none'}`);
   if (detections.additionalEcosystems.length > 0) {
     lines.push(`- **Detected-only ecosystems:** ${detections.additionalEcosystems.join(', ')}`);
   }
@@ -95,7 +97,9 @@ export function buildMarkdownReport(result: AnalysisResult): string {
   lines.push('## Checks', '');
   for (const check of checkResults) {
     const status = check.error === undefined ? 'ok' : `error: ${check.error}`;
-    lines.push(`- \`${check.checkId}\`: ${check.findings.length} finding(s) in ${check.durationMs}ms — ${status}`);
+    lines.push(
+      `- \`${check.checkId}\`: ${check.findings.length} finding(s) in ${check.durationMs}ms — ${status}`,
+    );
   }
   lines.push('');
 

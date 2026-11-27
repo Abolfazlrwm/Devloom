@@ -72,7 +72,8 @@ export async function detectPackageManagers(
   }
 
   for (const { file, id } of PY_FILES) {
-    if (rootFiles.has(file)) add(id, 'python', [file], file === 'Pipfile.lock' || file === 'Pipfile' ? undefined : file);
+    if (rootFiles.has(file))
+      add(id, 'python', [file], file === 'Pipfile.lock' || file === 'Pipfile' ? undefined : file);
   }
 
   if (rootFiles.has('requirements.txt')) {

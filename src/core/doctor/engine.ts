@@ -72,7 +72,8 @@ export function collectFindings(results: readonly CheckResult[]): Finding[] {
   return findings.sort((a, b) => {
     const bySeverity = SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity];
     if (bySeverity !== 0) return bySeverity;
-    if (a.file !== undefined && b.file !== undefined && a.file !== b.file) return a.file < b.file ? -1 : 1;
+    if (a.file !== undefined && b.file !== undefined && a.file !== b.file)
+      return a.file < b.file ? -1 : 1;
     return a.title < b.title ? -1 : a.title > b.title ? 1 : 0;
   });
 }

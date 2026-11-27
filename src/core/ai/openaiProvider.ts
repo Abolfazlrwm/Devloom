@@ -18,10 +18,7 @@ export const openAiProvider: AIProvider = {
   id: 'openai',
   label: 'OpenAI',
 
-  async explainFinding(
-    request: AiExplainRequest,
-    options: AiProviderCallOptions,
-  ): Promise<string> {
+  async explainFinding(request: AiExplainRequest, options: AiProviderCallOptions): Promise<string> {
     const response = await fetch(OPENAI_CHAT_URL, {
       method: 'POST',
       headers: {
