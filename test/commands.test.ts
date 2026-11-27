@@ -7,6 +7,7 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
   contributes?: {
     commands?: { command: string; title: string }[];
     views?: Record<string, { id: string; name: string }[]>;
+    menus?: Record<string, { command: string; when?: string }[]>;
   };
 };
 
@@ -39,5 +40,13 @@ describe('COMMAND_SPECS registry', () => {
     const activation = pkg.activationEvents ?? [];
     expect(activation).not.toContain('*');
     expect(activation).toContain('onView:devloom.overview');
+  });
+
+  it('wires copy fix into the sidebar item context menu', () => {
+    const menu = pkg.contributes?.menus?.['view/item/context'] ?? [];
+    const entry = menu.find((m) => m.command === 'devloom.copyFix');
+    expect(entry).toBeDefined();
+    expect(entry?.when).toContain('devloom.overview');
+    expect(entry?.when).toContain('devloom-finding-hasfix');
   });
 });

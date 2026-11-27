@@ -29,7 +29,9 @@
   "activationEvents": [
     "onView:devloom.overview",
     "onCommand:devloom.projectOverview",
-    "onCommand:devloom.analyzeWorkspace"
+    "onCommand:devloom.analyzeWorkspace",
+    "onCommand:devloom.openFinding",
+    "onCommand:devloom.copyFix"
   ],
   "contributes": {
     "commands": [
@@ -40,8 +42,25 @@
       {
         "command": "devloom.analyzeWorkspace",
         "title": "Devloom: Analyze Workspace"
+      },
+      {
+        "command": "devloom.openFinding",
+        "title": "Devloom: Open Finding"
+      },
+      {
+        "command": "devloom.copyFix",
+        "title": "Devloom: Copy Fix"
       }
     ],
+    "menus": {
+      "view/item/context": [
+        {
+          "command": "devloom.copyFix",
+          "when": "view == devloom.overview && viewItem == devloom-finding-hasfix",
+          "group": "inline"
+        }
+      ]
+    },
     "views": {
       "explorer": [
         {
