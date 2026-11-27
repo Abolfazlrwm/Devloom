@@ -51,6 +51,8 @@ describe('analyzeWorkspace', () => {
       'Collecting workspace files',
       'Detecting languages and package managers',
       'Detecting frameworks and scripts',
+      'Running doctor checks',
+      'Analysis complete',
     ]);
   });
 
