@@ -147,7 +147,7 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
         label: 'Scan Details',
         icon: new vscode.ThemeIcon('info'),
         expanded: false,
-        children: this.scanChildren(context.files.length, context.truncated),
+        children: this.scanChildren(context.files.length, context.truncated, context.trusted),
       },
     ];
   }
@@ -220,13 +220,19 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
     });
   }
 
-  private scanChildren(fileCount: number, truncated: boolean): DevloomNode[] {
+  private scanChildren(fileCount: number, truncated: boolean, trusted: boolean): DevloomNode[] {
     return [
       leaf('Files scanned', 'files', {
         description: truncated ? `${fileCount}+ (scan truncated)` : `${fileCount}`,
         tooltip: truncated
           ? 'The scan stopped at the configured file limit. Raise devloom.analysis.maxFiles to scan deeper.'
           : 'All files in the workspace were collected (excluded directories skipped).',
+      }),
+      leaf('Workspace trust', 'shield', {
+        description: trusted ? 'trusted' : 'untrusted (limited analysis)',
+        tooltip: trusted
+          ? 'Full read-only analysis is active.'
+          : 'In untrusted workspaces DEVLOOM skips checks that inspect environment file contents.',
       }),
     ];
   }
