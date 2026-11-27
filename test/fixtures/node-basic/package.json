@@ -1,0 +1,12 @@
+{
+  "name": "node-basic",
+  "private": true,
+  "scripts": {
+    "dev": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "packageManager": "pnpm@9.15.9"
+}
