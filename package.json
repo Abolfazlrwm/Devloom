@@ -31,7 +31,9 @@
     "onCommand:devloom.projectOverview",
     "onCommand:devloom.analyzeWorkspace",
     "onCommand:devloom.openFinding",
-    "onCommand:devloom.copyFix"
+    "onCommand:devloom.copyFix",
+    "onCommand:devloom.exportReportJson",
+    "onCommand:devloom.exportReportMarkdown"
   ],
   "contributes": {
     "commands": [
@@ -50,6 +52,14 @@
       {
         "command": "devloom.copyFix",
         "title": "Devloom: Copy Fix"
+      },
+      {
+        "command": "devloom.exportReportJson",
+        "title": "Devloom: Export Report (JSON)"
+      },
+      {
+        "command": "devloom.exportReportMarkdown",
+        "title": "Devloom: Export Report (Markdown)"
       }
     ],
     "menus": {

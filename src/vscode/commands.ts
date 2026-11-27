@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { COMMAND_SPECS, type CommandId } from '../core/commands';
 import type { Finding } from '../core/types';
 import type { AnalyzerService } from './analyzerService';
+import { exportReport } from './reportExport';
 import type { DevloomTree } from './tree';
 
 export interface DevloomServices {
@@ -92,6 +93,9 @@ const handlers: Record<CommandId, HandlerFactory> = {
         () => vscode.window.showErrorMessage('Devloom: could not copy to clipboard.'),
       );
   },
+  'devloom.exportReportJson': (_context, services) => () => exportReport(services.analyzer, 'json'),
+  'devloom.exportReportMarkdown': (_context, services) => () =>
+    exportReport(services.analyzer, 'markdown'),
 };
 
 /** Registers every DEVLOOM command with VS Code. */
