@@ -1,0 +1,85 @@
+name: Publish to Open VSX
+
+# Publishes the extension to open-vsx.org — the vendor-neutral open-source
+# registry used by VSCodium, Gitpod, Theia and Windsurf. Requires the
+# OVSX_PAT repository secret: an access token from https://open-vsx.org,
+# where sign-in is a free Eclipse Foundation account (email only, no card,
+# no regional payment verification).
+#
+# One-time setup for the maintainer:
+#   1. https://open-vsx.org → "Sign in to Open VSX" (Eclipse Foundation
+#      account; create one for free if asked).
+#   2. User menu → Settings → Access Tokens → Create Token
+#      (description e.g. "devloom publish").
+#   3. Repo settings → Secrets and variables → Actions → New repository
+#      secret: name OVSX_PAT, value = the token.
+#   4. Run this workflow manually. Every future v* tag publishes
+#      automatically.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Check prerequisites
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - name: Explain the missing secret instead of failing cryptically
+        id: check
+        run: |
+          if [ -z "${{ secrets.OVSX_PAT }}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::The OVSX_PAT repository secret is missing."
+            echo "::error::Create a free account at https://open-vsx.org (no card required),"
+            echo "::error::generate an access token and add it as the OVSX_PAT secret"
+            echo "::error::in repository settings. See docs/publishing.md for the walkthrough."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: ovsx publish
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.9
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package extension
+        run: pnpm vsix
+
+      - name: Create the namespace on first publish
+        # Idempotent: succeeds silently when "Abolfazlrwm" already exists.
+        run: pnpm ovsx create-namespace Abolfazlrwm -p ${{ secrets.OVSX_PAT }} || true
+
+      - name: Publish
+        run: pnpm ovsx publish devloom-*.vsix -p ${{ secrets.OVSX_PAT }}
+
+      - name: Post-publish summary
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "### Published devloom v$VERSION to Open VSX :tada:" >> "$GITHUB_STEP_SUMMARY"
+          echo "Registry page: https://open-vsx.org/extension/Abolfazlrwm/devloom" >> "$GITHUB_STEP_SUMMARY"

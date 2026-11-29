@@ -10,6 +10,10 @@ export default tseslint.config(
       'media/**',
       'test/fixtures/**',
       'test/integration/out/**',
+      // The real VS Code downloaded by the integration test runner for
+      // local `pnpm test:vsix` runs — 1+ GB of third-party files that
+      // ship their own configs.
+      '.vscode-test/**',
     ],
   },
   ...tseslint.configs.recommended,

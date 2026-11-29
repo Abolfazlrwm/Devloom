@@ -341,6 +341,7 @@
     "@vscode/vsce": "^4.1.0",
     "esbuild": "^0.28.0",
     "eslint": "^10.0.0",
+    "ovsx": "^1.4.0",
     "prettier": "^3.3.3",
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.74.0",
