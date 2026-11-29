@@ -3,6 +3,8 @@ import { COMMAND_SPECS, type CommandId } from '../core/commands';
 import type { Finding } from '../core/types';
 import type { AiService } from './aiService';
 import type { AnalyzerService } from './analyzerService';
+import type { DevloomDocuments } from './documents';
+import { openMarkdownPreview, overviewUri } from './documents';
 import { exportReport } from './reportExport';
 import type { DevloomTree } from './tree';
 
@@ -10,6 +12,7 @@ export interface DevloomServices {
   analyzer: AnalyzerService;
   tree: DevloomTree;
   ai: AiService;
+  documents: DevloomDocuments;
 }
 
 type HandlerFactory = (
@@ -30,25 +33,18 @@ function asFinding(arg: unknown): Finding | undefined {
  * key type makes adding a spec without a handler a compile-time error.
  */
 const handlers: Record<CommandId, HandlerFactory> = {
-  'devloom.projectOverview': (_context, services) => () => {
+  'devloom.projectOverview': (_context, services) => async () => {
     const folder = vscode.workspace.workspaceFolders?.[0];
-    const workspaceName = folder ? folder.name : 'no folder opened';
-    const result = services.analyzer.result;
-    if (result === undefined) {
-      void vscode.window.showInformationMessage(
-        `DEVLOOM — Workspace: ${workspaceName}. Run Devloom: Analyze Workspace for a full checkup.`,
-      );
-      return;
+    if (services.analyzer.result === undefined) {
+      if (folder === undefined) {
+        void vscode.window.showWarningMessage('Devloom: open a folder to analyze it first.');
+        return;
+      }
+      // First visit: run the doctor, then show the rendered overview.
+      await services.analyzer.analyze(folder, vscode.workspace.isTrusted);
     }
-    const { languages, packageManagers, frameworks } = result.context.detections;
-    const summary = [
-      `Workspace: ${workspaceName}`,
-      `Languages: ${languages.map((l) => l.name).join(', ') || 'none'}`,
-      `Package managers: ${packageManagers.map((p) => p.name).join(', ') || 'none'}`,
-      `Frameworks: ${frameworks.map((f) => f.name).join(', ') || 'none'}`,
-      `Findings: ${result.findings.length}`,
-    ].join(' | ');
-    void vscode.window.showInformationMessage(`DEVLOOM — ${summary}`);
+    if (services.analyzer.result === undefined) return;
+    await openMarkdownPreview(overviewUri());
   },
   'devloom.analyzeWorkspace': (_context, services) => () =>
     services.analyzer.analyze(vscode.workspace.workspaceFolders?.[0], vscode.workspace.isTrusted),
@@ -97,8 +93,20 @@ const handlers: Record<CommandId, HandlerFactory> = {
   'devloom.exportReportMarkdown': (_context, services) => () =>
     exportReport(services.analyzer, 'markdown'),
   'devloom.aiConfigure': (_context, services) => () => configureApiKey(services),
-  'devloom.aiExplainFinding': (_context, services) => (arg) =>
-    explainFinding(services, asFinding(arg)),
+  'devloom.aiExplainFinding': (_context, services) => async (arg) => {
+    const finding = asFinding(arg);
+    const context = services.analyzer.result?.context;
+    if (finding === undefined || context === undefined) {
+      void vscode.window.showWarningMessage(
+        'Devloom AI: select a finding after running an analysis.',
+      );
+      return;
+    }
+    const explanation = await services.ai.explainFinding(finding, context);
+    if (explanation === undefined) return;
+    const uri = services.documents.createExplanationUri(finding, explanation);
+    await openMarkdownPreview(uri);
+  },
 };
 
 async function configureApiKey(services: DevloomServices): Promise<void> {
@@ -119,23 +127,6 @@ async function configureApiKey(services: DevloomServices): Promise<void> {
   void vscode.window.showInformationMessage(
     'Devloom AI: API key stored. Enable devloom.ai.enabled to use the assistant.',
   );
-}
-
-async function explainFinding(
-  services: DevloomServices,
-  finding: Finding | undefined,
-): Promise<void> {
-  const context = services.analyzer.result?.context;
-  if (finding === undefined || context === undefined) {
-    void vscode.window.showWarningMessage(
-      'Devloom AI: select a finding after running an analysis.',
-    );
-    return;
-  }
-  const explanation = await services.ai.explainFinding(finding, context);
-  if (explanation === undefined) return;
-  const document = await vscode.workspace.openTextDocument({ content: explanation });
-  void vscode.window.showTextDocument(document, { preview: true });
 }
 
 /** Registers every DEVLOOM command with VS Code. */
