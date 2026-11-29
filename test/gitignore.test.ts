@@ -41,6 +41,13 @@ describe('gitignore matching', () => {
     expect(ignored('a/**/b', 'x/a/b')).toBe(false);
   });
 
+  it('supports trailing double-star matching files below the prefix', () => {
+    expect(ignored('generated/**', 'generated/src/x.py')).toBe(true);
+    expect(ignored('generated/**', 'generated/a/b/c.txt')).toBe(true);
+    expect(ignored('generated/**', 'generated')).toBe(false);
+    expect(ignored('generated/**', 'src/generated/x.py')).toBe(false);
+  });
+
   it('last matching pattern wins, including negation', () => {
     const content = '*.log\n!important.log';
     expect(ignored(content, 'debug.log')).toBe(true);

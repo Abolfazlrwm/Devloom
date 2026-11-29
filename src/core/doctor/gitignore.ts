@@ -67,7 +67,8 @@ function compile(raw: string): GitignorePattern | undefined {
 /**
  * Translates a gitignore body into a regex source. `**` collapses to
  * "zero or more intermediate segments" (keeping the separators around it),
- * `*` stays inside one segment.
+ * `*` stays inside one segment. A trailing `**` matches everything below
+ * the prefix, files included (`generated/**` catches `generated/src/x.py`).
  */
 function translate(body: string): string {
   const segments = body.split('/');
@@ -77,7 +78,11 @@ function translate(body: string): string {
     // A separator is needed before every segment except one that follows
     // `**` (the star group already ends each matched segment with `/`).
     if (i > 0 && segments[i - 1] !== '**') source += '/';
-    source += segment === '**' ? '(?:[^/]+/)*' : escapeSegment(segment);
+    if (segment === '**') {
+      source += i === segments.length - 1 ? '.*' : '(?:[^/]+/)*';
+    } else {
+      source += escapeSegment(segment);
+    }
   }
   // A lone `**` matches everything.
   if (source === '(?:[^/]+/)*' || source === '') source = '.*';
