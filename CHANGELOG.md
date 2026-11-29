@@ -4,6 +4,54 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] — The Living Doctor — 2026-11-30
+
+DEVLOOM stops being a one-shot report: findings now live in the native
+Problems panel, the verdict refreshes itself when the files that matter
+change, and teams can tune the doctor through a committed `.devloomrc.json`.
+
+### Added
+
+- **Problems panel integration** (`devloom.problems.enabled`, default on):
+  every finding that points at a file becomes a native diagnostic — source
+  `Devloom`, the finding id as its code, severities mapped 1:1 — so the
+  doctor's verdict sits next to compiler and linter output and works with
+  the editor's problem navigation. Toggling the setting re-renders instantly.
+- **Auto-refresh** (`devloom.analyze.autoRefresh`, default on): after the
+  first analysis, a file watcher re-runs the doctor when files that can
+  change the verdict change — package manifests, lockfiles, Python
+  dependency files, tsconfig, compose files, Dockerfile, `.gitignore`,
+  `.devloomrc.json`, Django settings, env markers. Deliberately quiet:
+  two-second debounce, churn inside dependency/build trees ignored, never
+  stacks on a running analysis, window-level progress instead of a
+  notification, and no completion toast.
+- **Workspace configuration file** (`.devloomrc.json`, parsed as JSONC):
+  `rules` re-severities or silences checks (exact id, `family.*` wildcard
+  or bare family; exact ids win), `ignore` drops findings under
+  gitignore-style paths — and suppressed findings leave the health score
+  too, so silencing a check actually improves the grade. Misconfiguration
+  is loud: a broken file, unknown rule ids, invalid severities, non-string
+  ignore entries and unknown top-level keys all become `rc.*` findings with
+  copyable corrections.
+- **Bundled JSON schema** for `.devloomrc.json` (`contributes.jsonValidation`):
+  autocomplete and validation while editing the file, shipped inside the
+  VSIX.
+- **Honest reporting of configuration**: the JSON export gains
+  `summary.configuration` (rules, ignore patterns, overridden, suppressed)
+  and both the Markdown report and the Project Overview state how many
+  findings were suppressed or re-severitied — a silenced doctor stays
+  visible as a choice.
+- The real-VS-Code integration test now also proves that `.devloomrc.json`
+  is honored, that diagnostics reach the Problems panel, and that touching
+  `package.json` triggers a silent re-analysis.
+
+### Fixed
+
+- The gitignore matcher now gives trailing `**` its real git meaning:
+  `generated/**` matches files below the prefix (`generated/src/x.py`),
+  not only directories. This also makes VCS hygiene checks more accurate
+  for projects using `dir/**` patterns in `.gitignore`.
+
 ## [0.3.0] — Health Score & VCS Hygiene — 2026-11-29
 
 The doctor now grades the whole workspace, protects secrets beyond the root

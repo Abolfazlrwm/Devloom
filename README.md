@@ -7,9 +7,9 @@
 **Read-only diagnostics for your project — with copyable fixes.**
 
 DEVLOOM scans your workspace, detects your stack, runs doctor checks for
-dependencies, environment hygiene and Django configuration, and prescribes
-fixes you copy yourself. It never edits a file, never runs a shell command,
-and phones nobody home.
+dependencies, environment hygiene, Django, TypeScript, Docker Compose,
+monorepo and repository health, and prescribes fixes you copy yourself. It
+never edits a file, never runs a shell command, and phones nobody home.
 
 [![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
@@ -57,6 +57,14 @@ After every run the status bar shows the **workspace health score** — a
 single 0–100 number with a letter grade (`Devloom 87/100`), tinted yellow
 below 80 and red below 60, so drift is impossible to miss. The scoring is
 transparent: errors cost 12 points, warnings 5, info 1.5, hints 0.5.
+
+The verdict is also a living thing: findings that point at a file appear in
+the native **Problems panel** alongside your compiler and linter output, and
+once you have run the doctor, DEVLOOM quietly **re-analyzes the workspace**
+when the files that matter change (package manifests, lockfiles, tsconfig,
+compose files, env markers, `.gitignore`, `.devloomrc.json`, ...) — window
+progress, no toasts, no noise. Both behaviors have settings, and teams can
+tune the doctor itself through a committed [`.devloomrc.json`](#configuration).
 
 ## What it checks
 
@@ -112,14 +120,49 @@ Requires VS Code 1.85+.
 
 ## Settings
 
-| Setting                         | Default                             | Description                                                       |
-| ------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| `devloom.analysis.maxFiles`     | `5000`                              | Maximum number of files collected during a scan.                  |
-| `devloom.analysis.excluded`     | `node_modules`, `.git`, `venv`, ... | Directory names skipped during the scan.                          |
-| `devloom.analysis.maxReadChars` | `200000`                            | Files longer than this many characters are skipped while reading. |
-| `devloom.ai.enabled`            | `false`                             | Enable the optional BYOK AI assistant.                            |
-| `devloom.ai.model`              | `gpt-4o-mini`                       | OpenAI chat model used by the assistant.                          |
-| `devloom.statusBar.enabled`     | `true`                              | Show the health score in the status bar after each analysis.      |
+| Setting                         | Default                             | Description                                                              |
+| ------------------------------- | ----------------------------------- | ------------------------------------------------------------------------ |
+| `devloom.analysis.maxFiles`     | `5000`                              | Maximum number of files collected during a scan.                         |
+| `devloom.analysis.excluded`     | `node_modules`, `.git`, `venv`, ... | Directory names skipped during the scan.                                 |
+| `devloom.analysis.maxReadChars` | `200000`                            | Files longer than this many characters are skipped while reading.        |
+| `devloom.ai.enabled`            | `false`                             | Enable the optional BYOK AI assistant.                                   |
+| `devloom.ai.model`              | `gpt-4o-mini`                       | OpenAI chat model used by the assistant.                                 |
+| `devloom.statusBar.enabled`     | `true`                              | Show the health score in the status bar after each analysis.             |
+| `devloom.problems.enabled`      | `true`                              | Surface findings as diagnostics in the native Problems panel.            |
+| `devloom.analyze.autoRefresh`   | `true`                              | After the first analysis, silently re-analyze when watched files change. |
+
+## Configuration
+
+VS Code settings are per-user. For decisions that belong to the **repo** —
+tuning severities, silencing families, excluding paths — commit a
+`.devloomrc.json` next to your manifest:
+
+```jsonc
+{
+  "$schema": "./schemas/devloomrc.schema.json",
+  // Exact ids always win over wildcards.
+  "rules": {
+    "repo.license-missing": "off", // silence this one check
+    "tsconfig.*": "warning", // whole family at once
+    "env.gitignore-env": "error", // error | warning | info | hint | off
+  },
+  // gitignore semantics; findings under these paths disappear
+  // from the report AND from the health score.
+  "ignore": ["vendor/", "generated/**"],
+}
+```
+
+- Comments and trailing commas are fine (parsed as JSONC).
+- The file is validated in the editor through a bundled JSON schema and
+  re-validated by the doctor itself: a broken file, an unknown rule id or a
+  typo'd key becomes a finding — misconfiguration is never silent.
+- `rules` accepts exact check ids (`env.gitignore-env`), family wildcards
+  (`tsconfig.*`) or bare family names (`tsconfig`). Export the JSON report
+  to see the exact ids your workspace produces.
+- `ignore` follows gitignore semantics (`vendor/`, `generated/**`, `!keep`).
+- Reports tell the truth: both exports and the Project Overview state how
+  many findings were suppressed or re-severitied, so a silenced doctor
+  stays visible as a choice.
 
 ## Security model
 
@@ -211,7 +254,7 @@ one click. The exact walkthrough lives in
 
 ## Roadmap
 
-- 0.4 — quick-fix diff previews (still copy-only, never auto-applied)
+- 0.5 — quick-fix diff previews (still copy-only, never auto-applied)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
