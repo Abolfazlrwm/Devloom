@@ -13,7 +13,17 @@ import { registerCommands } from './vscode/commands';
 import { DevloomDocuments } from './vscode/documents';
 import { DevloomTree } from './vscode/tree';
 
-export function activate(context: vscode.ExtensionContext): void {
+/**
+ * Public extension API, returned from `activate` so other extensions and the
+ * integration test suite can observe analysis results without touching
+ * internal modules.
+ */
+export interface DevloomApi {
+  /** Runs (or reads) workspace analyses; exposes the latest result. */
+  analyzer: AnalyzerService;
+}
+
+export function activate(context: vscode.ExtensionContext): DevloomApi {
   const tree = new DevloomTree();
   const analyzer = new AnalyzerService();
   const ai = new AiService(context.secrets, context.globalState);
@@ -42,6 +52,8 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   registerCommands(context, services);
+
+  return { analyzer };
 }
 
 export function deactivate(): void {
