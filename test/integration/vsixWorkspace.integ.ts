@@ -98,6 +98,73 @@ async function main(): Promise<void> {
     bySeverity[finding.severity] = (bySeverity[finding.severity] ?? 0) + 1;
   }
 
+  // 5. Workspace configuration (.devloomrc.json) is honored when present.
+  const rcPath = path.join(workspaceDir, '.devloomrc.json');
+  const hasRc = fs.existsSync(rcPath);
+  if (hasRc && analysis.rc === undefined) {
+    throw new Error('.devloomrc.json is present but the analysis reports no configuration usage');
+  }
+  if (hasRc) {
+    const rawRc = JSON.parse(fs.readFileSync(rcPath, 'utf8')) as {
+      rules?: Record<string, string>;
+      ignore?: string[];
+    };
+    const expectedRules = Object.keys(rawRc.rules ?? {}).length;
+    if (analysis.rc?.rules !== expectedRules) {
+      throw new Error(
+        `Expected ${expectedRules} rc rules to be recognized, got ${analysis.rc?.rules}`,
+      );
+    }
+    console.log(`[devloom-integration] rc applied: ${JSON.stringify(analysis.rc)}`);
+  }
+
+  // 6. Findings surface in the native Problems panel as diagnostics.
+  const withFiles = analysis.findings.filter((f) => f.file !== undefined && f.file !== '');
+  const diagnostics = vscode.languages
+    .getDiagnostics()
+    .filter(([, list]) => list.some((d) => d.source === 'Devloom'));
+  const diagnosticTotal = diagnostics.reduce((sum, [, list]) => sum + list.length, 0);
+  if (withFiles.length > 0 && diagnosticTotal === 0) {
+    throw new Error(
+      `${withFiles.length} findings point at files but no Devloom diagnostics exist in the Problems panel`,
+    );
+  }
+  const sample = diagnostics[0]?.[1].find((d) => d.source === 'Devloom');
+  if (sample !== undefined && sample.code !== undefined && typeof sample.code !== 'object') {
+    // Finding ids look like "env.gitignore-env"; assert the shape lightly.
+    if (!String(sample.code).includes('.')) {
+      throw new Error(`Diagnostic code does not look like a finding id: ${String(sample.code)}`);
+    }
+  }
+  console.log(
+    `[devloom-integration] problems panel: ${diagnostics.length} file(s), ${diagnosticTotal} diagnostic(s)`,
+  );
+
+  // 7. Auto-refresh: touching a watched file triggers a silent re-analysis.
+  const pkgPath = path.join(workspaceDir, 'package.json');
+  if (fs.existsSync(pkgPath)) {
+    const before = analysis.finishedAt;
+    fs.writeFileSync(pkgPath, fs.readFileSync(pkgPath, 'utf8'));
+    const refreshed = await withTimeout(
+      new Promise<AnalysisResult>((resolve) => {
+        const disposable = api.analyzer.onDidChangeResult((published) => {
+          if (published.finishedAt !== before) {
+            disposable.dispose();
+            resolve(published);
+          }
+        });
+      }),
+      30_000,
+      'auto-refresh after touching package.json',
+    );
+    if (refreshed.rc === undefined && hasRc) {
+      throw new Error('Auto-refreshed analysis lost the .devloomrc.json usage summary');
+    }
+    console.log(
+      `[devloom-integration] auto-refresh re-analyzed (silent) at ${refreshed.finishedAt}`,
+    );
+  }
+
   const summary = {
     workspace: path.resolve(workspaceDir),
     extensionVersion: extension.packageJSON?.version as string | undefined,
@@ -109,6 +176,9 @@ async function main(): Promise<void> {
     },
     checksRun: analysis.checkResults.length,
     failedChecks,
+    rc: analysis.rc,
+    problemsPanel: { files: diagnostics.length, diagnostics: diagnosticTotal },
+    autoRefreshVerified: fs.existsSync(pkgPath),
     findingsBySeverity: bySeverity,
     findings: analysis.findings.map((f) => ({
       severity: f.severity,

@@ -10,9 +10,11 @@ import * as vscode from 'vscode';
 import { AiService } from './vscode/aiService';
 import { AnalyzerService } from './vscode/analyzerService';
 import { registerCommands } from './vscode/commands';
+import { DevloomDiagnostics } from './vscode/diagnostics';
 import { DevloomDocuments } from './vscode/documents';
 import { HealthStatusBar } from './vscode/statusBar';
 import { DevloomTree } from './vscode/tree';
+import { AutoRefreshWatcher } from './vscode/watcher';
 
 /**
  * Public extension API, returned from `activate` so other extensions and the
@@ -30,17 +32,22 @@ export function activate(context: vscode.ExtensionContext): DevloomApi {
   const ai = new AiService(context.secrets, context.globalState);
   const documents = new DevloomDocuments(() => analyzer.result);
   const statusBar = new HealthStatusBar();
+  const diagnostics = new DevloomDiagnostics();
+  const watcher = new AutoRefreshWatcher(analyzer);
   const services = { analyzer, tree, ai, documents };
 
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider('devloom-report', documents),
     documents,
     statusBar,
+    diagnostics,
+    watcher,
     analyzer,
     analyzer.onDidChangeResult((result) => {
       tree.setResult(result);
       statusBar.setResult(result);
       documents.refreshOverview();
+      diagnostics.update(analyzer.folder, result);
       void vscode.commands.executeCommand('setContext', 'devloom.hasResult', true);
       void vscode.commands.executeCommand(
         'setContext',

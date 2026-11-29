@@ -4,10 +4,19 @@ import type { AnalysisResult } from '../core/types';
 import { loadAnalysisConfig } from './config';
 import { VsCodeFileReader } from './fileReader';
 
+/** Options for an analysis run. */
+export interface AnalyzeOptions {
+  /**
+   * Silent mode (used by auto-refresh): window-level progress instead of
+   * a notification and no completion toast.
+   */
+  silent?: boolean;
+}
+
 /**
  * Runs workspace analyses on demand, reports progress through VS Code,
  * supports cancellation, and publishes the latest result to subscribers
- * (the tree view, report export, ...).
+ * (the tree view, the Problems panel, report export, ...).
  */
 export class AnalyzerService implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<AnalysisResult>();
@@ -15,6 +24,7 @@ export class AnalyzerService implements vscode.Disposable {
 
   private current: AnalysisResult | undefined;
   private running = false;
+  private lastFolder: vscode.WorkspaceFolder | undefined;
 
   get result(): AnalysisResult | undefined {
     return this.current;
@@ -24,26 +34,37 @@ export class AnalyzerService implements vscode.Disposable {
     return this.running;
   }
 
+  /** Folder the latest result was produced from, for subscribers. */
+  get folder(): vscode.WorkspaceFolder | undefined {
+    return this.lastFolder;
+  }
+
   async analyze(
     folder: vscode.WorkspaceFolder | undefined,
     trusted: boolean,
+    options: AnalyzeOptions = {},
   ): Promise<AnalysisResult | undefined> {
     if (folder === undefined) {
-      void vscode.window.showWarningMessage('Devloom: Open a folder first, then analyze it.');
+      if (!options.silent) {
+        void vscode.window.showWarningMessage('Devloom: Open a folder first, then analyze it.');
+      }
       return undefined;
     }
     if (this.running) {
-      void vscode.window.showWarningMessage('Devloom: An analysis is already running.');
+      if (!options.silent) {
+        void vscode.window.showWarningMessage('Devloom: An analysis is already running.');
+      }
       return undefined;
     }
 
     this.running = true;
     try {
-      const result = await this.runWithProgress(folder, trusted);
+      const result = await this.runWithProgress(folder, trusted, options.silent === true);
       if (result !== undefined) {
         this.current = result;
+        this.lastFolder = folder;
         this.emitter.fire(result);
-        this.announce(result);
+        if (!options.silent) this.announce(result);
       }
       return result;
     } finally {
@@ -99,10 +120,11 @@ export class AnalyzerService implements vscode.Disposable {
   private async runWithProgress(
     folder: vscode.WorkspaceFolder,
     trusted: boolean,
+    silent: boolean,
   ): Promise<AnalysisResult | undefined> {
     return vscode.window.withProgress(
       {
-        location: vscode.ProgressLocation.Notification,
+        location: silent ? vscode.ProgressLocation.Window : vscode.ProgressLocation.Notification,
         title: 'Devloom: Analyzing workspace',
         cancellable: true,
       },
