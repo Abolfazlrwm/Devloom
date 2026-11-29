@@ -19,7 +19,7 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
   };
 };
 
-const commandIds = new Set(COMMAND_SPECS.map((spec) => spec.id));
+const commandIds = new Set<string>(COMMAND_SPECS.map((spec) => spec.id));
 
 describe('welcome walkthrough', () => {
   const walkthrough = pkg.contributes?.walkthroughs?.[0];
