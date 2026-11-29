@@ -57,6 +57,10 @@ describe('analyzeWorkspace', () => {
       'monorepo.package-metadata',
       'monorepo.mixed-package-managers',
       'monorepo.root-not-private',
+      'vcs.gitignore-missing',
+      'vcs.env-not-ignored',
+      'vcs.dependencies-dir-not-ignored',
+      'vcs.os-junk-tracked',
     ]);
     expect(result.context.trusted).toBe(true);
   });
@@ -91,7 +95,7 @@ describe('analyzeWorkspace', () => {
       'Detecting frameworks and scripts',
       'Running doctor checks',
     ]);
-    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(29);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(33);
     expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 
