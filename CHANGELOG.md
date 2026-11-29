@@ -4,6 +4,44 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] — Health Score & VCS Hygiene — 2026-11-29
+
+The doctor now grades the whole workspace, protects secrets beyond the root
+`.env`, audits repository hygiene, and teaches itself to new users through a
+welcome walkthrough.
+
+### Added
+
+- **Workspace health score** (`core/doctor/score.ts`): a transparent 0–100
+  score with letter grades (A+ to F) distilled from every finding — each
+  error costs 12 points, warnings 5, info 1.5, hints 0.5, and every check
+  that could not run costs 2. Surfaced in the status bar, the Project
+  Overview, and both exported reports (`summary.health` in JSON).
+- **Status bar health indicator**: `$(heart) Devloom 87/100` after every
+  analysis, with the standard error/warning backgrounds for low scores, a
+  Markdown tooltip and a `devloom.statusBar.enabled` escape hatch.
+- **VCS hygiene checks** (`vcs.*`) backed by a new pure-core `.gitignore`
+  matcher (anchoring, directory patterns, `*`, `**`, `!` negation, last
+  match wins): missing `.gitignore` with a stack-aware starter fix,
+  `.env` variants and nested env files that a plain `git add .` would
+  commit (error — the root `.env` stays owned by `env.gitignore-env` so
+  findings never duplicate), `node_modules`/`venv` present on disk but not
+  ignored (warning), and OS junk files (`.DS_Store`, `Thumbs.db`,
+  `desktop.ini`) tracked as per-file hints.
+- **Repository hygiene checks** (`repo.*`): no README (warning), no license
+  file with an "all rights reserved by default" explanation (hint), and a
+  `package.json` without a `test` script that breaks `npm test`/CI
+  conventions (info, with a copyable scripts block).
+- **Welcome walkthrough** in Get Started (`contributes.walkthroughs`):
+  four steps (run the doctor, review findings, track the score, export
+  reports) with command links that a unit test validates against the
+  real command registry.
+- Dependency and CI refresh: eslint 10 (typescript-eslint 8.74), esbuild
+  0.28, `@vscode/vsce` 4, and GitHub Actions bumps
+  (checkout v7, setup-node v7, pnpm/action-setup v6, upload-artifact v7,
+  action-gh-release v3). TypeScript stays on 5.x — the 6.x toolchain is
+  outside the typescript-eslint peer range.
+
 ## [0.2.0] — Deeper Doctor — 2026-11-29
 
 Three new check families (TypeScript config, Docker Compose, monorepo
@@ -53,6 +91,7 @@ exercises the packaged VSIX against real-world projects.
   recognizes every environment-backed assignment style, and the
   "not defined" warning only fires when no assignment exists at all.
 
+[0.3.0]: https://github.com/Abolfazlrwm/Devloom/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abolfazlrwm/Devloom/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Abolfazlrwm/Devloom/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Abolfazlrwm/Devloom/releases/tag/v0.1.0

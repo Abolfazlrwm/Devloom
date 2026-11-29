@@ -53,16 +53,23 @@ rich tooltip with the fix as a fenced snippet, use the inline actions to
 **Devloom: Project Overview** renders a live Markdown report in the preview
 panel; results export to JSON or Markdown for your team.
 
+After every run the status bar shows the **workspace health score** — a
+single 0–100 number with a letter grade (`Devloom 87/100`), tinted yellow
+below 80 and red below 60, so drift is impossible to miss. The scoring is
+transparent: errors cost 12 points, warnings 5, info 1.5, hints 0.5.
+
 ## What it checks
 
-| Area              | Checks (severity when tripped)                                                                                                                                                                                      |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependencies      | invalid `package.json` (error) · missing `node_modules` (error) · missing lockfile (error) · conflicting lockfiles (error) · `packageManager` field mismatch (error) · multiple Python dependency sources (warning) |
-| Environment       | `.env` not gitignored (error) · `.env.example` missing or out of sync (hint) · merge-conflict markers left in files (error) · missing Python virtualenv (hint)                                                      |
-| Django            | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                              |
-| TypeScript config | missing `tsconfig.json` (warning) · `strict` not enabled, resolved through `extends` chains (warning) · broken `extends` target (error) · `include` entry matching nothing (warning) · legacy `target` (hint)       |
-| Docker Compose    | obsolete top-level `version` key (warning) · unpinned or `:latest` images (warning) · databases published on `0.0.0.0` (warning) · hardcoded credentials in `environment` (error) · missing `env_file` (error)      |
-| Monorepo hygiene  | dead workspace glob (warning) · workspace path without `package.json` (error) · duplicate package names (error) · packages missing `name`/`version` (hint) · mixed lockfiles (warning) · publishable root (warning) |
+| Area               | Checks (severity when tripped)                                                                                                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dependencies       | invalid `package.json` (error) · missing `node_modules` (error) · missing lockfile (error) · conflicting lockfiles (error) · `packageManager` field mismatch (error) · multiple Python dependency sources (warning)      |
+| Environment        | `.env` not gitignored (error) · `.env.example` missing or out of sync (hint) · merge-conflict markers left in files (error) · missing Python virtualenv (hint)                                                           |
+| Django             | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                                   |
+| TypeScript config  | missing `tsconfig.json` (warning) · `strict` not enabled, resolved through `extends` chains (warning) · broken `extends` target (error) · `include` entry matching nothing (warning) · legacy `target` (hint)            |
+| Docker Compose     | obsolete top-level `version` key (warning) · unpinned or `:latest` images (warning) · databases published on `0.0.0.0` (warning) · hardcoded credentials in `environment` (error) · missing `env_file` (error)           |
+| Monorepo hygiene   | dead workspace glob (warning) · workspace path without `package.json` (error) · duplicate package names (error) · packages missing `name`/`version` (hint) · mixed lockfiles (warning) · publishable root (warning)      |
+| VCS & secrets      | missing `.gitignore` with a stack-aware starter (warning) · `.env` variants/nested env files a `git add .` would commit (error) · `node_modules`/`venv` on disk but not ignored (warning) · OS junk files tracked (hint) |
+| Repository hygiene | no README (warning) · no license file (hint) · `package.json` without a `test` script (info)                                                                                                                             |
 
 **Detected stacks:** Python, JavaScript, TypeScript (analyzed); Go, Rust,
 Java, C#, Ruby, PHP (reported only). Package managers: pnpm, npm, yarn, pip,
@@ -112,6 +119,7 @@ Requires VS Code 1.85+.
 | `devloom.analysis.maxReadChars` | `200000`                            | Files longer than this many characters are skipped while reading. |
 | `devloom.ai.enabled`            | `false`                             | Enable the optional BYOK AI assistant.                            |
 | `devloom.ai.model`              | `gpt-4o-mini`                       | OpenAI chat model used by the assistant.                          |
+| `devloom.statusBar.enabled`     | `true`                              | Show the health score in the status bar after each analysis.      |
 
 ## Security model
 
@@ -169,11 +177,14 @@ src/
     types.ts          FileReader, Check, Finding, ProjectContext
     fs/               walker + guarded reads (FileReader only)
     analyzer/         language, package manager, framework detection
-    doctor/           check engine + dependency, environment, django checks
+    doctor/           check engine + checks/ (deps, env, django, compose,
+                      tsconfig, monorepo, vcs, repo) + gitignore matcher
+                      and health scoring
     report/           overview, JSON and Markdown report builders
     ai/               optional BYOK provider layer
-  vscode/             VS Code glue: commands, tree, documents, services
+  vscode/             VS Code glue: commands, tree, documents, status bar
 media/                icon + activity bar artwork (reproducible via scripts/)
+walkthroughs/         welcome walkthrough step markdown
 test/
   fixtures/           node-basic, django-basic and plain sample projects
   *.test.ts           core suites + architecture and manifest guards
@@ -200,7 +211,7 @@ one click. The exact walkthrough lives in
 
 ## Roadmap
 
-- 0.3 — quick-fix diff previews (still copy-only, never auto-applied)
+- 0.4 — quick-fix diff previews (still copy-only, never auto-applied)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
