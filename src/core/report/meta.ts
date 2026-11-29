@@ -1,2 +1,2 @@
 /** DEVLOOM version kept in sync with package.json (verified by tests). */
-export const DEVLOOM_VERSION = '0.1.0';
+export const DEVLOOM_VERSION = '0.1.1';
