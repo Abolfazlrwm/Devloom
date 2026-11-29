@@ -1,12 +1,14 @@
 import { readTextFile } from '../../fs/read';
-import type { Check, Finding, ProjectContext } from '../../types';
+import type { Check, Finding, FileReader, ProjectContext } from '../../types';
 
 const SETTINGS_FILE = /(^|\/)settings\.py$/;
 const SETTINGS_DIR = /(^|\/)settings\/[^/]+\.py$/;
 
 const DEBUG_TRUE = /^[ \t]*DEBUG\s*=\s*True\b/m;
 const ALLOWED_HOSTS_EMPTY = /^[ \t]*ALLOWED_HOSTS\s*=\s*\[\s*\]/m;
-const SECRET_KEY_ENV = /^[ \t]*SECRET_KEY\s*=\s*(?:os\.environ|os\.getenv)\b/m;
+const SECRET_KEY_ENV =
+  /^[ \t]*SECRET_KEY\s*=\s*(?:os\.environ|os\.getenv|env\b|Env\b|environ\b|getenv\b)/m;
+const SECRET_KEY_DEFINED = /^[ \t]*SECRET_KEY\s*=\s*\S/m;
 const SECRET_KEY_LITERAL = /^[ \t]*SECRET_KEY\s*=\s*(?:r)?(['"])(.*?)\1/m;
 
 function isDjango(ctx: ProjectContext): boolean {
@@ -27,7 +29,23 @@ function lineOf(content: string, index: number): number {
 }
 
 function settingsFiles(ctx: ProjectContext): string[] {
-  return ctx.files.filter((f) => f.split('/').length <= 4 && isSettingsFile(f));
+  return ctx.files.filter(
+    (f) => f.split('/').length <= 4 && isSettingsFile(f) && !f.endsWith('settings/__init__.py'),
+  );
+}
+
+/**
+ * True when any settings file in the project assigns SECRET_KEY. Used to
+ * keep split settings layouts (cookiecutter-django: base.py shares config,
+ * local/production define the key) from producing "not defined" noise.
+ */
+async function projectDefinesSecretKey(ctx: ProjectContext, fs: FileReader): Promise<boolean> {
+  for (const file of settingsFiles(ctx)) {
+    const content = await readTextFile(fs, file, { maxChars: ctx.config.maxReadChars });
+    if (content === undefined) continue;
+    if (SECRET_KEY_DEFINED.test(content)) return true;
+  }
+  return false;
 }
 
 /**
@@ -92,18 +110,23 @@ export const djangoChecks: readonly Check[] = [
           });
           continue;
         }
-        findings.push({
-          id: 'django.secret-key-unsafe',
-          severity: 'warning',
-          category: 'security',
-          title: 'Django SECRET_KEY is not defined',
-          detail: 'No SECRET_KEY assignment was found in this settings file.',
-          file,
-          fix: {
-            description: 'Define SECRET_KEY from the environment.',
-            text: 'SECRET_KEY = os.environ["SECRET_KEY"]',
-          },
-        });
+        if (!SECRET_KEY_DEFINED.test(content)) {
+          // Split settings layouts keep the key in one sibling file; warn
+          // only when the whole project defines it nowhere.
+          if (await projectDefinesSecretKey(ctx, fs)) continue;
+          findings.push({
+            id: 'django.secret-key-unsafe',
+            severity: 'warning',
+            category: 'security',
+            title: 'Django SECRET_KEY is not defined',
+            detail: 'No SECRET_KEY assignment was found in this settings file.',
+            file,
+            fix: {
+              description: 'Define SECRET_KEY from the environment.',
+              text: 'SECRET_KEY = os.environ["SECRET_KEY"]',
+            },
+          });
+        }
       }
       return findings;
     },
