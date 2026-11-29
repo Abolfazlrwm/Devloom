@@ -1,4 +1,5 @@
 import type { AnalysisResult, Severity } from '../types';
+import { computeHealthScore } from '../doctor/score';
 import { DEVLOOM_VERSION } from './meta';
 
 interface JsonReport {
@@ -28,6 +29,7 @@ interface JsonReport {
   summary: {
     total: number;
     bySeverity: Record<Severity, number>;
+    health: { score: number; grade: string; label: string };
   };
   findings: Array<{
     id: string;
@@ -74,6 +76,10 @@ export function buildJsonReport(result: AnalysisResult): string {
     summary: {
       total: result.findings.length,
       bySeverity,
+      health: computeHealthScore(
+        result.findings,
+        result.checkResults.filter((check) => check.error !== undefined).length,
+      ),
     },
     findings: result.findings,
     checks: result.checkResults.map((check) => ({

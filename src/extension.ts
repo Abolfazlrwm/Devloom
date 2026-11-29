@@ -11,6 +11,7 @@ import { AiService } from './vscode/aiService';
 import { AnalyzerService } from './vscode/analyzerService';
 import { registerCommands } from './vscode/commands';
 import { DevloomDocuments } from './vscode/documents';
+import { HealthStatusBar } from './vscode/statusBar';
 import { DevloomTree } from './vscode/tree';
 
 /**
@@ -28,14 +29,17 @@ export function activate(context: vscode.ExtensionContext): DevloomApi {
   const analyzer = new AnalyzerService();
   const ai = new AiService(context.secrets, context.globalState);
   const documents = new DevloomDocuments(() => analyzer.result);
+  const statusBar = new HealthStatusBar();
   const services = { analyzer, tree, ai, documents };
 
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider('devloom-report', documents),
     documents,
+    statusBar,
     analyzer,
     analyzer.onDidChangeResult((result) => {
       tree.setResult(result);
+      statusBar.setResult(result);
       documents.refreshOverview();
       void vscode.commands.executeCommand('setContext', 'devloom.hasResult', true);
       void vscode.commands.executeCommand(

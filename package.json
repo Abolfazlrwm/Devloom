@@ -95,6 +95,55 @@
         "contents": "No health check yet.\n[Run Workspace Doctor](command:devloom.analyzeWorkspace)\nDevloom scans your workspace read-only \u2014 it never edits files and never runs shell commands.\n[What does it check?](https://github.com/Abolfazlrwm/Devloom#readme)"
       }
     ],
+    "walkthroughs": [
+      {
+        "id": "devloom.welcome",
+        "title": "Diagnose your workspace with DEVLOOM",
+        "description": "Run the Workspace Doctor, understand the findings, and export a report.",
+        "when": "workspaceFolderCount > 0",
+        "steps": [
+          {
+            "id": "run",
+            "title": "Run the doctor",
+            "description": "Analyze the whole workspace read-only in one click.",
+            "media": {
+              "markdown": "walkthroughs/run.md"
+            },
+            "completionEvents": [
+              "onCommand:devloom.analyzeWorkspace"
+            ]
+          },
+          {
+            "id": "findings",
+            "title": "Review the findings",
+            "description": "Severity-sorted results with copyable fixes in the sidebar.",
+            "media": {
+              "markdown": "walkthroughs/findings.md"
+            }
+          },
+          {
+            "id": "score",
+            "title": "Track the health score",
+            "description": "A 0\u2013100 score in the status bar after every run.",
+            "media": {
+              "markdown": "walkthroughs/score.md"
+            }
+          },
+          {
+            "id": "reports",
+            "title": "Export the report",
+            "description": "Share results as JSON or Markdown.",
+            "media": {
+              "markdown": "walkthroughs/reports.md"
+            },
+            "completionEvents": [
+              "onCommand:devloom.exportReportJson",
+              "onCommand:devloom.exportReportMarkdown"
+            ]
+          }
+        ]
+      }
+    ],
     "commands": [
       {
         "command": "devloom.projectOverview",
@@ -244,6 +293,11 @@
           "type": "string",
           "default": "gpt-4o-mini",
           "description": "OpenAI chat model used by the AI assistant."
+        },
+        "devloom.statusBar.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the workspace health score in the status bar after each analysis."
         }
       }
     }
