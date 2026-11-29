@@ -86,12 +86,27 @@ Next.js, React, Vue, Vite.
 
 ## Install
 
-**From the GitHub release (recommended)**
+**One line (macOS, Linux, WSL, Git Bash)** — grabs the latest release and
+installs it into whatever editor CLI it finds (`code`, `codium`, ...):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Abolfazlrwm/Devloom/main/scripts/install.sh | sh
+```
+
+**From the GitHub release (works everywhere, no account needed)**
 
 1. Grab the latest `devloom-<version>.vsix` from
    [Releases](https://github.com/Abolfazlrwm/Devloom/releases).
 2. VS Code → Extensions view (`Ctrl+Shift+X`) → `···` → **Install from
    VSIX...** → pick the file.
+
+**From Open VSX** (VSCodium, Gitpod, Windsurf, Theia — goes live with the
+maintainer's first [publish](docs/publishing.md), which needs only a free
+email-based account):
+
+```bash
+codium --install-extension Abolfazlrwm.devloom
+```
 
 **From source**
 
