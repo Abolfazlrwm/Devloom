@@ -1,6 +1,9 @@
 import { dependencyChecks } from './dependencies';
 import { environmentChecks } from './environment';
 import { djangoChecks } from './django';
+import { dockerComposeChecks } from './dockerCompose';
+import { monorepoChecks } from './monorepo';
+import { tsconfigChecks } from './tsconfig';
 import type { Check } from '../../types';
 
 /**
@@ -11,4 +14,7 @@ export const ALL_CHECKS: readonly Check[] = [
   ...dependencyChecks,
   ...environmentChecks,
   ...djangoChecks,
+  ...dockerComposeChecks,
+  ...tsconfigChecks,
+  ...monorepoChecks,
 ];

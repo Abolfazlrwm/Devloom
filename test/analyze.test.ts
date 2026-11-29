@@ -42,6 +42,21 @@ describe('analyzeWorkspace', () => {
       'django.secret-key-unsafe',
       'django.allowed-hosts-empty',
       'django.migrations-missing',
+      'compose.version-deprecated',
+      'compose.image-untagged',
+      'compose.port-public',
+      'compose.env-secret-hardcoded',
+      'compose.env-file-missing',
+      'compose.parse-failed',
+      'tsconfig.missing',
+      'tsconfig.strict-off',
+      'tsconfig.extends-missing',
+      'tsconfig.include-missing',
+      'tsconfig.target-legacy',
+      'monorepo.workspace-dead',
+      'monorepo.package-metadata',
+      'monorepo.mixed-package-managers',
+      'monorepo.root-not-private',
     ]);
     expect(result.context.trusted).toBe(true);
   });
@@ -76,7 +91,7 @@ describe('analyzeWorkspace', () => {
       'Detecting frameworks and scripts',
       'Running doctor checks',
     ]);
-    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(14);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(29);
     expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 
