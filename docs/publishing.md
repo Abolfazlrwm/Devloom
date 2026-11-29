@@ -24,7 +24,8 @@ ERROR  TF400813: The user '...' is not authorized to access this resource.
    - Name: `VSCE_PAT`
    - Secret: the token value
 4. **Run the workflow**: repo → _Actions_ → **Publish to Marketplace** →
-   _Run workflow_. It packages the extension, verifies it and uploads
+   _Run workflow_. It packages the extension, creates the publisher
+   `Abolfazlrwm` if it does not exist yet, and uploads
    `Abolfazlrwm.devloom` with the version from `package.json`.
 
 ## Publishing manually from a terminal

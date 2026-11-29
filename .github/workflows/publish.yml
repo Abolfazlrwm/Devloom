@@ -65,6 +65,10 @@ jobs:
       - name: Verify the package before uploading
         run: pnpm vsce package --no-dependencies
 
+      - name: Create the publisher on first publish
+        # Idempotent: succeeds silently when "Abolfazlrwm" already exists.
+        run: pnpm vsce create-publisher Abolfazlrwm -p ${{ secrets.VSCE_PAT }} || true
+
       - name: Publish
         run: pnpm vsce publish --no-dependencies -p ${{ secrets.VSCE_PAT }}
 
