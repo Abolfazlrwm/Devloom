@@ -55,11 +55,14 @@ panel; results export to JSON or Markdown for your team.
 
 ## What it checks
 
-| Area         | Checks (severity when tripped)                                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dependencies | invalid `package.json` (error) · missing `node_modules` (error) · missing lockfile (error) · conflicting lockfiles (error) · `packageManager` field mismatch (error) · multiple Python dependency sources (warning) |
-| Environment  | `.env` not gitignored (error) · `.env.example` missing or out of sync (hint) · merge-conflict markers left in files (error) · missing Python virtualenv (hint)                                                      |
-| Django       | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                              |
+| Area              | Checks (severity when tripped)                                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies      | invalid `package.json` (error) · missing `node_modules` (error) · missing lockfile (error) · conflicting lockfiles (error) · `packageManager` field mismatch (error) · multiple Python dependency sources (warning) |
+| Environment       | `.env` not gitignored (error) · `.env.example` missing or out of sync (hint) · merge-conflict markers left in files (error) · missing Python virtualenv (hint)                                                      |
+| Django            | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                              |
+| TypeScript config | missing `tsconfig.json` (warning) · `strict` not enabled, resolved through `extends` chains (warning) · broken `extends` target (error) · `include` entry matching nothing (warning) · legacy `target` (hint)       |
+| Docker Compose    | obsolete top-level `version` key (warning) · unpinned or `:latest` images (warning) · databases published on `0.0.0.0` (warning) · hardcoded credentials in `environment` (error) · missing `env_file` (error)      |
+| Monorepo hygiene  | dead workspace glob (warning) · workspace path without `package.json` (error) · duplicate package names (error) · packages missing `name`/`version` (hint) · mixed lockfiles (warning) · publishable root (warning) |
 
 **Detected stacks:** Python, JavaScript, TypeScript (analyzed); Go, Rust,
 Java, C#, Ruby, PHP (reported only). Package managers: pnpm, npm, yarn, pip,
@@ -139,11 +142,23 @@ pnpm typecheck    # tsc --noEmit, strict mode
 pnpm test         # vitest core suite (fixtures + architecture tests)
 pnpm build        # esbuild bundle to dist/extension.js
 pnpm vsix         # package a marketplace-ready .vsix
+pnpm test:vsix    # run the packaged VSIX inside a real VS Code (see below)
 ```
 
 Debug with the **Run Extension** launch configuration (F5). The core suite
 runs against an in-memory filesystem, so it behaves identically on Linux and
 Windows CI.
+
+### Integration testing against the packaged VSIX
+
+`pnpm test:vsix -- <projectDir> [outputDir]` (env: `DEVLOOM_VSIX_DIR`,
+`DEVLOOM_VSIX_FILE`, `DEVLOOM_VSCODE_PATH`) launches a real VS Code with the
+packaged extension bits, installs the `.vsix` through the editor's own CLI,
+opens a real workspace, runs `Devloom: Analyze Workspace` and asserts on the
+published result. v0.2.0 was validated this way against real open-source
+projects: a rendered cookiecutter-django app, MDN's locallibrary tutorial,
+VueUse and Express — which is also how the django-environ `SECRET_KEY`
+false positive was found and fixed.
 
 ### Architecture
 
