@@ -6,8 +6,12 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
   activationEvents?: string[];
   contributes?: {
     commands?: { command: string; title: string }[];
-    views?: Record<string, { id: string; name: string }[]>;
-    menus?: Record<string, { command: string; when?: string }[]>;
+    viewsContainers?: {
+      activitybar?: { id: string; title: string; icon: string }[];
+    };
+    views?: Record<string, { id: string; name: string; icon?: string }[]>;
+    viewsWelcome?: { view: string; contents: string }[];
+    menus?: Record<string, { command: string; when?: string; group?: string }[]>;
   };
 };
 
@@ -34,12 +38,39 @@ describe('COMMAND_SPECS registry', () => {
     ]);
   });
 
-  it('declares a sidebar view without wildcard activation events', () => {
-    const explorerViews = pkg.contributes?.views?.explorer ?? [];
-    expect(explorerViews.map((v) => v.id)).toEqual(['devloom.overview']);
+  it('declares a dedicated activity bar view without wildcard activation events', () => {
+    const containers = pkg.contributes?.viewsContainers?.activitybar ?? [];
+    expect(containers.map((c) => c.id)).toEqual(['devloom']);
+    expect(containers[0]?.icon).toBe('media/devloom-view.svg');
+
+    const views = pkg.contributes?.views?.devloom ?? [];
+    expect(views.map((v) => v.id)).toEqual(['devloom.overview']);
+
     const activation = pkg.activationEvents ?? [];
     expect(activation).not.toContain('*');
     expect(activation).toContain('onView:devloom.overview');
+  });
+
+  it('greets first-time users with a run action and a privacy note', () => {
+    const welcome = pkg.contributes?.viewsWelcome ?? [];
+    expect(welcome).toHaveLength(1);
+    expect(welcome[0]?.view).toBe('devloom.overview');
+    expect(welcome[0]?.contents).toContain('command:devloom.analyzeWorkspace');
+    expect(welcome[0]?.contents).toContain('never edits files');
+  });
+
+  it('puts run and overview actions in the view title navigation group', () => {
+    const menu = pkg.contributes?.menus?.['view/title'] ?? [];
+    const run = menu.find((m) => m.command === 'devloom.analyzeWorkspace');
+    expect(run?.group).toBe('navigation@1');
+    const overview = menu.find((m) => m.command === 'devloom.projectOverview');
+    expect(overview?.group).toBe('navigation@2');
+  });
+
+  it('hides the argument-only openFinding command from the palette', () => {
+    const palette = pkg.contributes?.menus?.commandPalette ?? [];
+    const entry = palette.find((m) => m.command === 'devloom.openFinding');
+    expect(entry?.when).toBe('false');
   });
 
   it('wires copy fix into the sidebar item context menu', () => {

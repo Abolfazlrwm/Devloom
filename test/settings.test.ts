@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_ANALYSIS_CONFIG } from '../src/core/types';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
-  untrustedWorkspaces?: { supported?: string; description?: string };
+  capabilities?: {
+    virtualWorkspaces?: boolean;
+    untrustedWorkspaces?: { supported?: string; description?: string };
+  };
   contributes?: {
     configuration?: {
       properties?: Record<string, { default?: unknown; type?: string }>;
@@ -29,8 +32,9 @@ describe('settings contributions', () => {
     });
   });
 
-  it('honestly declares limited support for untrusted workspaces', () => {
-    expect(pkg.untrustedWorkspaces?.supported).toBe('limited');
-    expect(pkg.untrustedWorkspaces?.description ?? '').toContain('read-only');
+  it('declares capabilities in the schema VS Code actually reads', () => {
+    expect(pkg.capabilities?.virtualWorkspaces).toBe(false);
+    expect(pkg.capabilities?.untrustedWorkspaces?.supported).toBe('limited');
+    expect(pkg.capabilities?.untrustedWorkspaces?.description ?? '').toContain('read-only');
   });
 });
