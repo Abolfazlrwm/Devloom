@@ -94,6 +94,38 @@ describe('django.secret-key-unsafe', () => {
       .addFile('config/settings/prod.py', 'SECRET_KEY = os.getenv("SECRET_KEY")\n');
     expect(await runCheck('django.secret-key-unsafe', ctx, fs)).toEqual([]);
   });
+
+  it('accepts django-environ helper keys (cookiecutter-django style)', async () => {
+    const ctx = makeCtx(['config/settings/production.py', 'config/settings/local.py'], true);
+    const fs = new FakeFs()
+      .addFile('config/settings/production.py', 'SECRET_KEY = env("DJANGO_SECRET_KEY")\n')
+      .addFile(
+        'config/settings/local.py',
+        'SECRET_KEY = env(\n    "DJANGO_SECRET_KEY",\n    default="local-key",\n)\n',
+      );
+    expect(await runCheck('django.secret-key-unsafe', ctx, fs)).toEqual([]);
+  });
+
+  it('accepts os.environ imported directly and from os import environ', async () => {
+    const ctx = makeCtx(['config/settings/base.py'], true);
+    const fs = new FakeFs().addFile(
+      'config/settings/base.py',
+      'from os import environ\nSECRET_KEY = environ["SECRET_KEY"]\n',
+    );
+    expect(await runCheck('django.secret-key-unsafe', ctx, fs)).toEqual([]);
+  });
+
+  it('accepts cookiecutter-django split settings (key lives in one sibling)', async () => {
+    const ctx = makeCtx(
+      ['config/settings/__init__.py', 'config/settings/base.py', 'config/settings/production.py'],
+      true,
+    );
+    const fs = new FakeFs()
+      .addFile('config/settings/__init__.py', '')
+      .addFile('config/settings/base.py', 'DEBUG = False\n')
+      .addFile('config/settings/production.py', 'SECRET_KEY = env("DJANGO_SECRET_KEY")\n');
+    expect(await runCheck('django.secret-key-unsafe', ctx, fs)).toEqual([]);
+  });
 });
 
 describe('django.allowed-hosts-empty', () => {
