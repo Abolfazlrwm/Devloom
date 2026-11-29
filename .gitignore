@@ -5,3 +5,5 @@ coverage/
 *.vsix
 .DS_Store
 Thumbs.db
+.vscode-test/
+test/integration/out/

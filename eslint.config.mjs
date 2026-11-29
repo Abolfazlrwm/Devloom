@@ -9,6 +9,7 @@ export default tseslint.config(
       '*.vsix',
       'media/**',
       'test/fixtures/**',
+      'test/integration/out/**',
     ],
   },
   ...tseslint.configs.recommended,
