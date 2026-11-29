@@ -43,24 +43,57 @@ export class AnalyzerService implements vscode.Disposable {
       if (result !== undefined) {
         this.current = result;
         this.emitter.fire(result);
-        const counts = { error: 0, warning: 0, info: 0, hint: 0 };
-        for (const finding of result.findings) counts[finding.severity] += 1;
-        const parts = [
-          `${counts.error} ${counts.error === 1 ? 'error' : 'errors'}`,
-          `${counts.warning} ${counts.warning === 1 ? 'warning' : 'warnings'}`,
-        ];
-        if (counts.info > 0) parts.push(`${counts.info} info`);
-        if (counts.hint > 0) parts.push(`${counts.hint} hints`);
-        const summary =
-          result.findings.length === 0
-            ? 'no findings — workspace looks healthy.'
-            : `${result.findings.length} findings (${parts.join(', ')}).`;
-        void vscode.window.showInformationMessage(`Devloom: analysis finished, ${summary}`);
+        this.announce(result);
       }
       return result;
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * Severity-aware completion toast with a Show Findings action that
+   * focuses the DEVLOOM panel.
+   */
+  private announce(result: AnalysisResult): void {
+    const counts: Record<'error' | 'warning' | 'info' | 'hint', number> = {
+      error: 0,
+      warning: 0,
+      info: 0,
+      hint: 0,
+    };
+    for (const finding of result.findings) counts[finding.severity] += 1;
+    const parts: string[] = [
+      `${counts.error} ${counts.error === 1 ? 'error' : 'errors'}`,
+      `${counts.warning} ${counts.warning === 1 ? 'warning' : 'warnings'}`,
+    ];
+    if (counts.info > 0) parts.push(`${counts.info} info`);
+    if (counts.hint > 0) parts.push(`${counts.hint} hints`);
+    const failed = result.checkResults.filter((check) => check.error !== undefined).length;
+    const suffix = failed > 0 ? ` ${failed} check${failed === 1 ? '' : 's'} could not run.` : '';
+    const summary =
+      result.findings.length === 0
+        ? `no findings — workspace looks healthy.${suffix}`
+        : `${result.findings.length} findings (${parts.join(', ')}).${suffix}`;
+
+    const show =
+      counts.error > 0
+        ? vscode.window.showErrorMessage
+        : counts.warning > 0
+          ? vscode.window.showWarningMessage
+          : vscode.window.showInformationMessage;
+    const needsAction = result.findings.length > 0;
+    const message = `Devloom: analysis finished, ${summary}`;
+    const promise = needsAction
+      ? show(message, 'Show Findings')
+      : show(message, 'Project Overview');
+    void promise.then((choice) => {
+      if (choice === 'Show Findings') {
+        void vscode.commands.executeCommand('devloom.overview.focus');
+      } else if (choice === 'Project Overview') {
+        void vscode.commands.executeCommand('devloom.projectOverview');
+      }
+    });
   }
 
   private async runWithProgress(
