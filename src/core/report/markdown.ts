@@ -1,4 +1,5 @@
 import type { AnalysisResult, Finding, Severity } from '../types';
+import { computeHealthScore } from '../doctor/score';
 import { DEVLOOM_VERSION } from './meta';
 
 const SEVERITY_LABEL: Record<Severity, string> = {
@@ -29,9 +30,14 @@ export function buildMarkdownReport(result: AnalysisResult): string {
   const lines: string[] = [];
 
   lines.push('# DEVLOOM Workspace Doctor Report', '');
+  const health = computeHealthScore(
+    findings,
+    checkResults.filter((check) => check.error !== undefined).length,
+  );
   lines.push(`- **Workspace:** ${context.workspaceName} (${context.root})`);
   lines.push(`- **Generated:** ${result.finishedAt}`);
   lines.push(`- **DEVLOOM version:** ${DEVLOOM_VERSION}`);
+  lines.push(`- **Health score:** ${health.score}/100 (${health.grade} — ${health.label})`);
   lines.push(
     `- **Workspace trust:** ${context.trusted ? 'trusted' : 'untrusted (limited analysis)'}`,
   );

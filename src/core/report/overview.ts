@@ -1,5 +1,6 @@
 import type { AnalysisResult, Finding, Severity } from '../types';
 import { SEVERITY_ORDER } from '../types';
+import { computeHealthScore } from '../doctor/score';
 import { DEVLOOM_VERSION } from './meta';
 
 const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info', 'hint'];
@@ -58,11 +59,16 @@ export function buildOverviewMarkdown(result: AnalysisResult): string {
   const { context, findings, checkResults } = result;
   const { detections } = context;
   const counts = countSeverities(findings);
+  const health = computeHealthScore(
+    findings,
+    checkResults.filter((check) => check.error !== undefined).length,
+  );
   const lines: string[] = [];
 
   lines.push('# DEVLOOM — Workspace Doctor', '');
   lines.push(`**Workspace:** ${cell(context.workspaceName)} (${cell(context.root)})`);
   lines.push(`**Generated:** ${result.finishedAt}`);
+  lines.push(`**Health score:** ${health.score}/100 — ${health.grade} (${health.label})`);
   lines.push(
     `**Files scanned:** ${context.files.length}` +
       `${context.truncated ? ' (scan truncated at the configured limit)' : ''}` +
