@@ -2,7 +2,7 @@
   "name": "devloom",
   "displayName": "DEVLOOM \u2014 Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes \u2014 read-only, privacy-first, zero runtime dependencies.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -44,7 +44,12 @@
     "node",
     "lockfile",
     "dotenv",
-    "static analysis"
+    "static analysis",
+    "tsconfig",
+    "docker-compose",
+    "monorepo",
+    "typescript",
+    "compose"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -253,11 +258,13 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "vsix": "vsce package --no-dependencies"
+    "vsix": "vsce package --no-dependencies",
+    "test:vsix": "node test/integration/run.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.16.11",
     "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^3.1.0",
     "esbuild": "^0.24.0",
     "eslint": "^9.12.0",
@@ -265,5 +272,8 @@
     "typescript": "^5.6.3",
     "typescript-eslint": "^8.8.0",
     "vitest": "^2.1.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
   }
 }
