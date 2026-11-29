@@ -34,14 +34,43 @@ function leaf(
   return { kind: 'leaf', label, icon: new vscode.ThemeIcon(icon), ...options };
 }
 
-function findingTooltip(finding: Finding): string {
-  const lines: string[] = [`${finding.severity.toUpperCase()} — ${finding.title}`];
-  if (finding.detail !== undefined) lines.push('', finding.detail);
-  if (finding.fix !== undefined) {
-    lines.push('', `Suggested fix: ${finding.fix.description}`);
-    if (finding.fix.text !== undefined) lines.push('', finding.fix.text);
+/** Escapes inline Markdown characters so titles never break the tooltip. */
+function escapeInline(text: string): string {
+  return text.replace(/([\\`*_\[\]])/g, '\\$1');
+}
+
+/** Fenced code block that stays valid even if the fix contains backticks. */
+function fenced(text: string): string {
+  const marker = text.includes('```') ? '~~~' : '```';
+  return `${marker}\n${text}\n${marker}`;
+}
+
+/**
+ * Rich Markdown tooltip for a finding: severity header with theme icon,
+ * check id, location, detail and the copyable fix as a fenced code block.
+ */
+function findingTooltip(finding: Finding): vscode.MarkdownString {
+  const markdown = new vscode.MarkdownString();
+  markdown.supportThemeIcons = true;
+  markdown.appendMarkdown(
+    `### $(${SEVERITY_ICONS[finding.severity]}) ${escapeInline(finding.title)}\n\n`,
+  );
+  markdown.appendMarkdown(`Check: \`${finding.id}\``);
+  if (finding.file !== undefined) {
+    const location = finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+    markdown.appendMarkdown(` · Location: \`${location}\``);
   }
-  return lines.join('\n');
+  if (finding.detail !== undefined) {
+    markdown.appendMarkdown(`\n\n${escapeInline(finding.detail)}`);
+  }
+  if (finding.fix !== undefined) {
+    markdown.appendMarkdown(`\n\n**Fix — ${escapeInline(finding.fix.description)}**`);
+    if (finding.fix.text !== undefined) {
+      markdown.appendMarkdown(`\n\n${fenced(finding.fix.text)}`);
+    }
+  }
+  markdown.appendMarkdown('\n\n_Use the row actions to copy the fix or ask Devloom AI._');
+  return markdown;
 }
 
 const SEVERITY_GROUPS: Array<{ severity: Severity; label: string; expanded: boolean }> = [
@@ -117,15 +146,9 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
   }
 
   private rootNodes(): DevloomNode[] {
-    if (this.result === undefined) {
-      return [
-        leaf('Run Devloom: Analyze Workspace', 'zap', {
-          description: 'no analysis yet',
-          tooltip: 'Start a read-only analysis of this workspace.',
-          command: 'devloom.analyzeWorkspace',
-        }),
-      ];
-    }
+    // Before the first analysis the tree stays empty so the contributed
+    // viewsWelcome (run button + privacy note) takes over the panel.
+    if (this.result === undefined) return [];
 
     const { context, findings } = this.result;
     return [
