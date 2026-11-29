@@ -1,14 +1,29 @@
 {
   "name": "devloom",
   "displayName": "DEVLOOM \u2014 Workspace Doctor",
-  "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes.",
+  "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes \u2014 read-only, privacy-first, zero runtime dependencies.",
   "version": "0.1.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
+  "badges": [
+    {
+      "url": "https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg",
+      "href": "https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml",
+      "description": "CI"
+    }
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/Abolfazlrwm/Devloom.git"
+  },
+  "homepage": "https://github.com/Abolfazlrwm/Devloom#readme",
+  "bugs": {
+    "url": "https://github.com/Abolfazlrwm/Devloom/issues"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -21,10 +36,15 @@
   "keywords": [
     "workspace",
     "doctor",
+    "health",
     "environment",
     "diagnostics",
     "django",
-    "node"
+    "python",
+    "node",
+    "lockfile",
+    "dotenv",
+    "static analysis"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -38,64 +58,133 @@
     "onCommand:devloom.aiConfigure",
     "onCommand:devloom.aiExplainFinding"
   ],
-  "untrustedWorkspaces": {
-    "supported": "limited",
-    "description": "DEVLOOM performs a strictly read-only analysis. In untrusted workspaces it additionally skips checks that inspect environment file contents."
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "DEVLOOM performs a strictly read-only analysis. In untrusted workspaces it additionally skips checks that inspect environment file contents."
+    }
   },
   "contributes": {
-    "commands": [
-      {
-        "command": "devloom.projectOverview",
-        "title": "Devloom: Project Overview"
-      },
-      {
-        "command": "devloom.analyzeWorkspace",
-        "title": "Devloom: Analyze Workspace"
-      },
-      {
-        "command": "devloom.openFinding",
-        "title": "Devloom: Open Finding"
-      },
-      {
-        "command": "devloom.copyFix",
-        "title": "Devloom: Copy Fix"
-      },
-      {
-        "command": "devloom.exportReportJson",
-        "title": "Devloom: Export Report (JSON)"
-      },
-      {
-        "command": "devloom.exportReportMarkdown",
-        "title": "Devloom: Export Report (Markdown)"
-      },
-      {
-        "command": "devloom.aiConfigure",
-        "title": "Devloom: Configure AI Assistant"
-      },
-      {
-        "command": "devloom.aiExplainFinding",
-        "title": "Devloom: Explain Finding with AI"
-      }
-    ],
-    "menus": {
-      "view/item/context": [
+    "viewsContainers": {
+      "activitybar": [
         {
-          "command": "devloom.copyFix",
-          "when": "view == devloom.overview && viewItem == devloom-finding-hasfix",
-          "group": "inline"
-        },
-        {
-          "command": "devloom.aiExplainFinding",
-          "when": "view == devloom.overview && viewItem =~ /^devloom-finding/",
-          "group": "devloom"
+          "id": "devloom",
+          "title": "DEVLOOM \u2014 Workspace Doctor",
+          "icon": "media/devloom-view.svg"
         }
       ]
     },
     "views": {
-      "explorer": [
+      "devloom": [
         {
           "id": "devloom.overview",
-          "name": "DEVLOOM \u2014 Workspace Doctor"
+          "name": "Workspace Doctor",
+          "icon": "media/devloom-view.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "devloom.overview",
+        "contents": "No health check yet.\n[Run Workspace Doctor](command:devloom.analyzeWorkspace)\nDevloom scans your workspace read-only \u2014 it never edits files and never runs shell commands.\n[What does it check?](https://github.com/Abolfazlrwm/Devloom#readme)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "devloom.projectOverview",
+        "title": "Devloom: Project Overview",
+        "category": "Devloom",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "devloom.analyzeWorkspace",
+        "title": "Devloom: Analyze Workspace",
+        "category": "Devloom",
+        "icon": "$(play)"
+      },
+      {
+        "command": "devloom.openFinding",
+        "title": "Devloom: Open Finding",
+        "category": "Devloom"
+      },
+      {
+        "command": "devloom.copyFix",
+        "title": "Devloom: Copy Fix",
+        "category": "Devloom",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "devloom.exportReportJson",
+        "title": "Devloom: Export Report (JSON)",
+        "category": "Devloom",
+        "icon": "$(json)",
+        "enablement": "devloom.hasResult"
+      },
+      {
+        "command": "devloom.exportReportMarkdown",
+        "title": "Devloom: Export Report (Markdown)",
+        "category": "Devloom",
+        "icon": "$(markdown)",
+        "enablement": "devloom.hasResult"
+      },
+      {
+        "command": "devloom.aiConfigure",
+        "title": "Devloom: Configure AI Assistant",
+        "category": "Devloom",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "devloom.aiExplainFinding",
+        "title": "Devloom: Explain Finding with AI",
+        "category": "Devloom",
+        "icon": "$(sparkle)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "devloom.openFinding",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "devloom.analyzeWorkspace",
+          "when": "view == devloom.overview",
+          "group": "navigation@1"
+        },
+        {
+          "command": "devloom.projectOverview",
+          "when": "view == devloom.overview",
+          "group": "navigation@2"
+        },
+        {
+          "command": "devloom.exportReportJson",
+          "when": "view == devloom.overview && devloom.hasResult",
+          "group": "1_report@1"
+        },
+        {
+          "command": "devloom.exportReportMarkdown",
+          "when": "view == devloom.overview && devloom.hasResult",
+          "group": "1_report@2"
+        },
+        {
+          "command": "devloom.aiConfigure",
+          "when": "view == devloom.overview",
+          "group": "2_ai@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "devloom.copyFix",
+          "when": "view == devloom.overview && viewItem == devloom-finding-hasfix",
+          "group": "inline@1"
+        },
+        {
+          "command": "devloom.aiExplainFinding",
+          "when": "view == devloom.overview && viewItem =~ /^devloom-finding/",
+          "group": "inline@2"
         }
       ]
     },
