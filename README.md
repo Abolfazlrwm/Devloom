@@ -1,108 +1,131 @@
+<div align="center">
+
+<img src="media/icon.png" width="128" alt="DEVLOOM logo" />
+
 # DEVLOOM — Workspace Doctor
 
+**Read-only diagnostics for your project — with copyable fixes.**
+
+DEVLOOM scans your workspace, detects your stack, runs doctor checks for
+dependencies, environment hygiene and Django configuration, and prescribes
+fixes you copy yourself. It never edits a file, never runs a shell command,
+and phones nobody home.
+
 [![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![VS Code engine](https://img.shields.io/badge/VS_Code-1.85%2B-007ACC.svg)](https://code.visualstudio.com/)
+[![Runtime deps](https://img.shields.io/badge/runtime_deps-0-10b981.svg)](package.json)
 
-DEVLOOM reads your workspace, detects environment problems, and prescribes
-fixes — a read-only doctor for your project setup.
+[Install](#install) · [What it checks](#what-it-checks) · [Commands](#commands) · [Security model](#security-model) · [Development](#development)
 
-![DEVLOOM icon](media/icon.png)
+</div>
 
-## What it does
+---
 
-Run **Devloom: Analyze Workspace** and DEVLOOM scans the open folder to answer:
+## The doctor's office
 
-- **What is this project?** Languages (Python, JavaScript, TypeScript — plus
-  detected-only ecosystems like Go, Rust, Java, C#, Ruby, PHP), package
-  managers (pnpm, npm, yarn, pip, Poetry, uv, Pipenv) and frameworks
-  (Django, Flask, FastAPI, Express, NestJS, Next.js, React, Vue, Vite).
-- **Is the environment healthy?** The doctor engine runs checks for missing
-  `node_modules`, missing or conflicting lockfiles, `packageManager`
-  mismatches, `.env` hygiene (gitignore coverage, `.env.example` presence
-  and sync), missing Python virtual environments, unresolved merge-conflict
-  markers, and Django settings risks (`DEBUG = True`, hardcoded
-  `SECRET_KEY`, empty `ALLOWED_HOSTS`, missing migrations).
-- **How do I fix it?** Every finding ships with an explanation and a
-  copyable fix — a shell command or a config snippet you apply yourself.
+DEVLOOM lives in its own activity bar panel — a heartbeat icon away from
+your editor:
 
-Results appear in the **DEVLOOM — Workspace Doctor** tree view in the
-Explorer sidebar, grouped by severity. Findings link to the exact
-`file:line`, and fixes are one click away on the clipboard. You can export
-the full report as JSON or Markdown.
+```
+ DEVLOOM — Workspace Doctor
+├─ Workspace Overview
+│   ├─ Python              analyzed
+│   ├─ pip                 requirements.txt
+│   ├─ Django              framework detected
+│   └─ dev · test           package.json scripts
+├─ Findings (6)
+│   ├─ Errors (3)
+│   │   ├─ Hard-coded Django SECRET_KEY        mysite/settings.py:23
+│   │   └─ .env is not ignored by git          .gitignore
+│   ├─ Warnings (2)
+│   │   └─ Django DEBUG mode is enabled        mysite/settings.py:12
+│   └─ Info (1)
+└─ Scan Details
+    ├─ Files scanned     42
+    └─ Workspace trust   trusted
+```
+
+Every finding row is actionable: click to jump to `file:line`, hover for a
+rich tooltip with the fix as a fenced snippet, use the inline actions to
+**copy the fix** or ask the optional **AI assistant** to explain it.
+**Devloom: Project Overview** renders a live Markdown report in the preview
+panel; results export to JSON or Markdown for your team.
+
+## What it checks
+
+| Area         | Checks (severity when tripped)                                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dependencies | invalid `package.json` (error) · missing `node_modules` (error) · missing lockfile (error) · conflicting lockfiles (error) · `packageManager` field mismatch (error) · multiple Python dependency sources (warning) |
+| Environment  | `.env` not gitignored (error) · `.env.example` missing or out of sync (hint) · merge-conflict markers left in files (error) · missing Python virtualenv (hint)                                                      |
+| Django       | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                              |
+
+**Detected stacks:** Python, JavaScript, TypeScript (analyzed); Go, Rust,
+Java, C#, Ruby, PHP (reported only). Package managers: pnpm, npm, yarn, pip,
+Poetry, uv, Pipenv. Frameworks: Django, Flask, FastAPI, Express, NestJS,
+Next.js, React, Vue, Vite.
 
 ## Install
 
-### From the GitHub release (VSIX)
+**From the GitHub release (recommended)**
 
-1. Download `devloom-0.1.0.vsix` from the
-   [0.1.0 release](https://github.com/Abolfazlrwm/Devloom/releases/tag/v0.1.0).
-2. In VS Code: Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`) → `···` menu →
-   **Install from VSIX...** → pick the downloaded file.
+1. Grab the latest `devloom-<version>.vsix` from
+   [Releases](https://github.com/Abolfazlrwm/Devloom/releases).
+2. VS Code → Extensions view (`Ctrl+Shift+X`) → `···` → **Install from
+   VSIX...** → pick the file.
 
-### From source
+**From source**
 
 ```bash
 git clone https://github.com/Abolfazlrwm/Devloom.git
 cd Devloom
 pnpm install --frozen-lockfile
 pnpm vsix
-code --install-extension devloom-0.1.0.vsix
+code --install-extension devloom-*.vsix
 ```
 
-Requirements: VS Code 1.85 or newer.
+Requires VS Code 1.85+.
 
 ## Commands
 
-| Command                             | Description                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------- |
-| `Devloom: Project Overview`         | Summarize the last analysis: languages, package managers, frameworks, findings. |
-| `Devloom: Analyze Workspace`        | Run the full read-only analysis with progress and cancellation.                 |
-| `Devloom: Open Finding`             | Open a finding at its `file:line` location.                                     |
-| `Devloom: Copy Fix`                 | Copy the selected finding's fix text to the clipboard.                          |
-| `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                        |
-| `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                    |
-| `Devloom: Configure AI Assistant`   | Store or remove your OpenAI API key (BYOK).                                     |
-| `Devloom: Explain Finding with AI`  | Ask the optional AI assistant to explain a finding.                             |
+| Command                             | Description                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `Devloom: Project Overview`         | Render the last analysis as a Markdown preview (runs the doctor first if needed). |
+| `Devloom: Analyze Workspace`        | Full read-only analysis with progress and cancellation.                           |
+| `Devloom: Open Finding`             | Jump to a finding at its `file:line`.                                             |
+| `Devloom: Copy Fix`                 | Copy the selected finding's fix to the clipboard.                                 |
+| `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                          |
+| `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                      |
+| `Devloom: Configure AI Assistant`   | Store or remove your OpenAI API key (BYOK).                                       |
+| `Devloom: Explain Finding with AI`  | Ask the optional assistant to explain a finding.                                  |
 
 ## Settings
 
 | Setting                         | Default                             | Description                                                       |
 | ------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
-| `devloom.analysis.maxFiles`     | `5000`                              | Maximum number of files collected during a workspace scan.        |
+| `devloom.analysis.maxFiles`     | `5000`                              | Maximum number of files collected during a scan.                  |
 | `devloom.analysis.excluded`     | `node_modules`, `.git`, `venv`, ... | Directory names skipped during the scan.                          |
 | `devloom.analysis.maxReadChars` | `200000`                            | Files longer than this many characters are skipped while reading. |
 | `devloom.ai.enabled`            | `false`                             | Enable the optional BYOK AI assistant.                            |
-| `devloom.ai.model`              | `gpt-4o-mini`                       | OpenAI chat model used by the AI assistant.                       |
+| `devloom.ai.model`              | `gpt-4o-mini`                       | OpenAI chat model used by the assistant.                          |
 
 ## Security model
 
 - **Read-only.** DEVLOOM never modifies workspace files and never executes
   shell commands. Fixes are copyable text you apply yourself.
 - **Secrets stay local.** `.env` files are parsed for variable _names_ only;
-  values are never read into findings, reports or logs.
-- **Workspace trust.** DEVLOOM declares `limited` support for untrusted
-  workspaces: the analysis stays read-only and skips checks that inspect
-  environment file contents.
-- **AI is opt-in BYOK.** The assistant is disabled by default. The API key
-  lives in VS Code SecretStorage, and an explicit consent prompt precedes
-  the first request. Only finding metadata and stack names are sent — never
-  file contents or environment values — and the assistant refuses to run in
-  untrusted workspaces.
-- **No telemetry.** DEVLOOM 0.1.0 does not collect or transmit any usage
-  data.
+  values never enter findings, tooltips, reports or logs.
+- **Workspace trust.** Declared `limited`: in untrusted workspaces the
+  analysis stays read-only and skips checks that inspect environment file
+  contents. Virtual workspaces are not supported.
+- **AI is opt-in BYOK.** Disabled by default. The key lives in VS Code
+  SecretStorage, an explicit consent precedes the first request, and only
+  finding metadata and stack names are ever sent — never file contents or
+  environment values.
+- **No telemetry.** No analytics, no crash reporting, no usage data.
 
-## Supported stacks in 0.1.0
-
-| Area             | Analyzed                                                                                | Detected only                 |
-| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
-| Languages        | Python, JavaScript, TypeScript                                                          | Go, Rust, Java, C#, Ruby, PHP |
-| Package managers | pnpm, npm, yarn, pip, Poetry, uv, Pipenv                                                | —                             |
-| Frameworks       | Django, Flask, FastAPI, Express, NestJS, Next.js, React, Vue, Vite                      | —                             |
-| Checks           | Dependencies & lockfiles, `.env` hygiene, virtualenvs, merge conflicts, Django settings | —                             |
-
-Out of scope for 0.1.0: modifying files, auto-applying fixes, remote or
-container workspaces, monorepo-specific handling, non-English UI, and
-telemetry of any kind.
+Full policy: [SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -110,16 +133,17 @@ Requires Node.js 18+ and pnpm 9.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm lint        # eslint (incl. architecture guard: no vscode imports in src/core)
-pnpm typecheck   # tsc --noEmit (strict mode)
-pnpm test        # vitest (core suite, fixtures, architecture tests)
-pnpm build       # esbuild bundle to dist/extension.js
-pnpm vsix        # package a marketplace-ready .vsix
+pnpm lint         # eslint, incl. architecture guard (no vscode in src/core)
+pnpm format:check # prettier
+pnpm typecheck    # tsc --noEmit, strict mode
+pnpm test         # vitest core suite (fixtures + architecture tests)
+pnpm build        # esbuild bundle to dist/extension.js
+pnpm vsix         # package a marketplace-ready .vsix
 ```
 
-Run and debug the extension in VS Code with the `Run Extension` launch
-configuration (F5). The test suite covers the framework-free core through
-an in-memory filesystem, so it runs identically on Linux and Windows CI.
+Debug with the **Run Extension** launch configuration (F5). The core suite
+runs against an in-memory filesystem, so it behaves identically on Linux and
+Windows CI.
 
 ### Architecture
 
@@ -131,13 +155,32 @@ src/
     fs/               walker + guarded reads (FileReader only)
     analyzer/         language, package manager, framework detection
     doctor/           check engine + dependency, environment, django checks
-    report/           JSON and Markdown report builders
+    report/           overview, JSON and Markdown report builders
     ai/               optional BYOK provider layer
-  vscode/             VS Code glue: commands, tree view, services
+  vscode/             VS Code glue: commands, tree, documents, services
+media/                icon + activity bar artwork (reproducible via scripts/)
 test/
   fixtures/           node-basic, django-basic and plain sample projects
   *.test.ts           core suites + architecture and manifest guards
 ```
+
+The core/VS Code boundary is enforced twice: by an ESLint restricted-imports
+rule and by architecture tests that fail CI if `src/core` ever grows a
+`vscode` or Node built-in import.
+
+### Releasing
+
+Tags drive releases. Pushing `v*` runs the full verification matrix, packages
+the VSIX and publishes a GitHub Release with the artifact attached
+(`.github/workflows/release.yml`). Conventional Commits only; history on
+`main` is never rewritten.
+
+## Roadmap
+
+- 0.2 — more checks: TypeScript config audit, Docker compose validation,
+  monorepo workspace hygiene
+- 0.2 — quick-fix diff previews (still copy-only, never auto-applied)
+- later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
 
