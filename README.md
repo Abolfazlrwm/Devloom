@@ -190,11 +190,17 @@ the VSIX and publishes a GitHub Release with the artifact attached
 (`.github/workflows/release.yml`). Conventional Commits only; history on
 `main` is never rewritten.
 
+### Marketplace
+
+Publishing to the Visual Studio Marketplace needs a one-time Azure DevOps
+PAT stored as the `VSCE_PAT` secret; after that the **Publish to
+Marketplace** workflow (or `pnpm vsce publish`) uploads the release with
+one click. The exact walkthrough lives in
+[docs/publishing.md](docs/publishing.md).
+
 ## Roadmap
 
-- 0.2 — more checks: TypeScript config audit, Docker compose validation,
-  monorepo workspace hygiene
-- 0.2 — quick-fix diff previews (still copy-only, never auto-applied)
+- 0.3 — quick-fix diff previews (still copy-only, never auto-applied)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
