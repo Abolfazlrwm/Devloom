@@ -30,6 +30,13 @@ interface JsonReport {
     total: number;
     bySeverity: Record<Severity, number>;
     health: { score: number; grade: string; label: string };
+    configuration?: {
+      file: string;
+      rules: number;
+      ignore: number;
+      overridden: number;
+      suppressed: number;
+    };
   };
   findings: Array<{
     id: string;
@@ -80,6 +87,9 @@ export function buildJsonReport(result: AnalysisResult): string {
         result.findings,
         result.checkResults.filter((check) => check.error !== undefined).length,
       ),
+      ...(result.rc === undefined
+        ? {}
+        : { configuration: { file: '.devloomrc.json', ...result.rc } }),
     },
     findings: result.findings,
     checks: result.checkResults.map((check) => ({

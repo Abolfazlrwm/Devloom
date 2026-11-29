@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DEVLOOM workspace configuration",
+  "description": "Tunes the DEVLOOM Workspace Doctor for this repository: re-severity checks, silence noisy families, and exclude paths. Applied on the next analysis run.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "object",
+      "description": "Check ids mapped to a severity or \"off\". Keys may be an exact check id (\"env.gitignore-env\"), a family wildcard (\"env.*\") or a bare family name (\"env\"). Exact ids always win over wildcards. Run \"Devloom: Export Report (JSON)\" to see the finding ids your workspace produces.",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^([a-z][a-z0-9-]*)(\\.[a-z][a-z0-9-]*)?(\\.\\*)?$": {
+          "type": "string",
+          "enum": ["error", "warning", "info", "hint", "off"],
+          "description": "error, warning, info, hint — or off to suppress the finding entirely."
+        }
+      }
+    },
+    "ignore": {
+      "type": "array",
+      "description": "gitignore-style path patterns; findings whose file matches are dropped from the report and the health score.",
+      "items": {
+        "type": "string",
+        "description": "Workspace-relative pattern with gitignore semantics, e.g. \"vendor/\", \"generated/**\", \"!keep-me\".",
+        "minLength": 1
+      }
+    }
+  }
+}

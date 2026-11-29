@@ -76,6 +76,13 @@ export function buildOverviewMarkdown(result: AnalysisResult): string {
   );
   lines.push('', `> ${healthVerdict(findings)}`, '');
 
+  if (result.rc !== undefined) {
+    lines.push(
+      `_Configuration: .devloomrc.json — ${result.rc.suppressed} finding${result.rc.suppressed === 1 ? '' : 's'} suppressed, ${result.rc.overridden} re-severitied._`,
+      '',
+    );
+  }
+
   lines.push('## Stack', '');
   lines.push('| Area | Detected |', '| --- | --- |');
   lines.push(

@@ -44,6 +44,13 @@ export function buildMarkdownReport(result: AnalysisResult): string {
   lines.push(
     `- **Files scanned:** ${context.files.length}${context.truncated ? ' (scan truncated)' : ''}`,
   );
+  if (result.rc !== undefined) {
+    lines.push(
+      `- **Configuration:** .devloomrc.json applied — ${result.rc.rules} rule${result.rc.rules === 1 ? '' : 's'}, ` +
+        `${result.rc.ignore} ignore pattern${result.rc.ignore === 1 ? '' : 's'}, ` +
+        `${result.rc.overridden} re-severitied, ${result.rc.suppressed} suppressed`,
+    );
+  }
   lines.push('');
 
   lines.push('## Overview', '');

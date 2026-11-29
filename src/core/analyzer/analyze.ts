@@ -5,12 +5,14 @@ import { collectScripts } from './collectScripts';
 import { walkFiles } from '../fs/walk';
 import { runDoctor, collectFindings } from '../doctor/engine';
 import { ALL_CHECKS } from '../doctor/checks';
+import { RC_FILENAME, applyRc, loadRc } from '../config/rc';
 import {
   DEFAULT_ANALYSIS_CONFIG,
   type AnalysisConfig,
   type AnalysisResult,
   type Check,
   type Detections,
+  type Finding,
   type FileReader,
   type ProjectContext,
 } from '../types';
@@ -77,7 +79,24 @@ export async function analyzeWorkspace(options: AnalyzeOptions): Promise<Analysi
     signal,
     onProgress: (message) => progress(message),
   });
-  const findings = collectFindings(checkResults);
+
+  // Workspace configuration: problems with the rc file itself become
+  // findings, then valid rules/ignores shape the final list.
+  const { rc, findings: rcFindings } = loadRc(
+    await fs.read(RC_FILENAME),
+    ALL_CHECKS.map((check) => check.id),
+  );
+  if (rcFindings.length > 0) {
+    checkResults.push({ checkId: 'rc', findings: rcFindings, durationMs: 0 });
+  }
+
+  let findings: Finding[] = collectFindings(checkResults);
+  let rcSummary: AnalysisResult['rc'];
+  if (rc !== undefined && (Object.keys(rc.rules).length > 0 || rc.ignore.length > 0)) {
+    const applied = applyRc(findings, rc);
+    findings = applied.findings;
+    rcSummary = applied.usage;
+  }
 
   progress('Analysis complete', 100);
 
@@ -87,5 +106,6 @@ export async function analyzeWorkspace(options: AnalyzeOptions): Promise<Analysi
     finishedAt: new Date().toISOString(),
     findings,
     checkResults,
+    ...(rcSummary === undefined ? {} : { rc: rcSummary }),
   };
 }

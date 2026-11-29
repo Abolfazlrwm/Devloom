@@ -188,4 +188,18 @@ export interface AnalysisResult {
   finishedAt: string;
   findings: Finding[];
   checkResults: CheckResult[];
+  /** How `.devloomrc.json` shaped this run; absent without a valid file. */
+  rc?: RcSummary;
+}
+
+/** Summary of the workspace configuration applied to an analysis run. */
+export interface RcSummary {
+  /** Number of recognized rule entries. */
+  rules: number;
+  /** Number of ignore patterns. */
+  ignore: number;
+  /** Findings whose severity was overridden by a rule. */
+  overridden: number;
+  /** Findings suppressed by a rule or an ignore pattern. */
+  suppressed: number;
 }

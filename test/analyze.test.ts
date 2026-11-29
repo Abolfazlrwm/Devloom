@@ -144,4 +144,55 @@ describe('analyzeWorkspace', () => {
     expect(result.context.detections.languages).toEqual([]);
     expect(result.context.detections.additionalEcosystems).toEqual([]);
   });
+
+  it('applies .devloomrc.json rules and reports the usage summary', async () => {
+    const fs = loadFixture('django-basic').addFile(
+      '.devloomrc.json',
+      '{"rules": {"repo.*": "off", "env.gitignore-env": "info"}, "ignore": ["mysite/"]}',
+    );
+    const result = await analyzeWorkspace({
+      root: '/workspace/django-basic',
+      workspaceName: 'django-basic',
+      trusted: true,
+      fs,
+    });
+
+    // repo.* silenced, env.gitignore-env re-severitied.
+    expect(result.findings.map((f) => f.id)).not.toContain('repo.readme-missing');
+    const env = result.findings.find((f) => f.id === 'env.gitignore-env');
+    expect(env?.severity).toBe('info');
+    // Findings under mysite/ are ignored.
+    expect(result.findings.some((f) => f.file?.startsWith('mysite/'))).toBe(false);
+    // The health score is computed after suppression, so it improves.
+    expect(result.rc).toMatchObject({ rules: 2, ignore: 1, overridden: 1 });
+    expect(result.rc?.suppressed).toBeGreaterThan(0);
+  });
+
+  it('reports a broken .devloomrc.json as an rc finding without applying it', async () => {
+    const fs = loadFixture('django-basic').addFile('.devloomrc.json', '{ "rules": ');
+    const result = await analyzeWorkspace({
+      root: '/workspace/django-basic',
+      workspaceName: 'django-basic',
+      trusted: true,
+      fs,
+    });
+
+    expect(result.findings.map((f) => f.id)).toContain('rc.parse-failed');
+    expect(result.checkResults.map((r) => r.checkId)).toContain('rc');
+    expect(result.rc).toBeUndefined();
+    // The untouched findings still flow.
+    expect(result.findings.map((f) => f.id)).toContain('django.debug-true');
+  });
+
+  it('leaves results untouched when .devloomrc.json is empty', async () => {
+    const fs = loadFixture('django-basic').addFile('.devloomrc.json', '{}');
+    const result = await analyzeWorkspace({
+      root: '/workspace/django-basic',
+      workspaceName: 'django-basic',
+      trusted: true,
+      fs,
+    });
+    expect(result.rc).toBeUndefined();
+    expect(result.checkResults.map((r) => r.checkId)).not.toContain('rc');
+  });
 });
