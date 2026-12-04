@@ -2,7 +2,7 @@
   "name": "devloom",
   "displayName": "DEVLOOM — Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes — read-only, privacy-first, zero runtime dependencies.",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",
