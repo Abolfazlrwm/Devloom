@@ -87,9 +87,9 @@ export class AutoRefreshWatcher implements vscode.Disposable {
     // Only refresh once the user has actually asked for a verdict, and
     // never stack on a running analysis.
     if (this.analyzer.result === undefined || this.analyzer.isRunning) return;
-    const folder = this.analyzer.folder ?? vscode.workspace.workspaceFolders?.[0];
-    if (folder === undefined) return;
-    await this.analyzer.analyze(folder, vscode.workspace.isTrusted, { silent: true });
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    if (folders.length === 0) return;
+    await this.analyzer.analyze(folders, vscode.workspace.isTrusted, { silent: true });
   }
 
   dispose(): void {

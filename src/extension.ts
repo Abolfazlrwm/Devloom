@@ -56,7 +56,7 @@ export function activate(context: vscode.ExtensionContext): DevloomApi {
       tree.setResult(result);
       statusBar.setResult(result);
       documents.refreshOverview();
-      diagnostics.update(analyzer.folder, result);
+      diagnostics.update(analyzer.folders);
       void vscode.commands.executeCommand('setContext', 'devloom.hasResult', true);
       void vscode.commands.executeCommand(
         'setContext',

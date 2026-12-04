@@ -40,11 +40,15 @@ export class HealthStatusBar implements vscode.Disposable {
     const failed = this.result.checkResults.filter((check) => check.error !== undefined).length;
     const health = computeHealthScore(this.result.findings, failed);
     this.item.text = `$(heart) Devloom ${health.score}/100`;
+    const perFolder = this.result.folders
+      ?.map((folder) => `${folder.name}: ${folder.health.score}/100 (${folder.health.grade})`)
+      .join(' · ');
     this.item.tooltip = new vscode.MarkdownString(
       [
         `**DEVLOOM — Workspace Doctor**`,
         '',
         `Health score: **${health.score}/100 (${health.grade})** — ${health.label}`,
+        perFolder !== undefined && perFolder !== '' ? perFolder : '',
         `${this.result.findings.length} finding(s) after scanning ${this.result.context.files.length} files`,
         failed > 0 ? `${failed} check(s) could not run` : '',
         '',

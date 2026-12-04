@@ -79,6 +79,45 @@ function buildResult(finding: Finding): Record<string, unknown> {
   return result;
 }
 
+/** One SARIF run for one analysis result: rules, placeable results, columnKind. */
+function buildRun(result: AnalysisResult): Record<string, unknown> {
+  const placeable = result.findings.filter(
+    (finding) => finding.file !== undefined && finding.file !== '',
+  );
+  return {
+    tool: {
+      driver: {
+        name: 'DEVLOOM',
+        version: DEVLOOM_VERSION,
+        informationUri: REPO_URL,
+        rules: buildRules(placeable),
+      },
+    },
+    results: placeable.map(buildResult),
+    columnKind: 'utf16CodeUnits',
+  };
+}
+
+/**
+ * Builds a SARIF document from one run per analysis result — the natural
+ * encoding for multi-root workspaces, where every folder has its own root
+ * and its own relative paths. A single-folder result produces exactly one
+ * run, so the CLI and single-root exports are byte-compatible.
+ */
+export function buildSarifReportForResults(results: readonly AnalysisResult[]): {
+  sarif: string;
+  unplaced: number;
+} {
+  const runs = results.map(buildRun);
+  const unplaced = results.reduce((total, result) => total + countUnplaced(result.findings), 0);
+  const report = {
+    $schema: SARIF_SCHEMA,
+    version: '2.1.0',
+    runs,
+  };
+  return { sarif: `${JSON.stringify(report, null, 2)}\n`, unplaced };
+}
+
 /**
  * Builds a complete SARIF 2.1.0 document for an analysis result. Only
  * findings with a file path become results; `unplaced` reports how many
@@ -88,28 +127,5 @@ export function buildSarifReport(result: AnalysisResult): {
   sarif: string;
   unplaced: number;
 } {
-  const placeable = result.findings.filter(
-    (finding) => finding.file !== undefined && finding.file !== '',
-  );
-  const unplaced = countUnplaced(result.findings);
-
-  const report = {
-    $schema: SARIF_SCHEMA,
-    version: '2.1.0',
-    runs: [
-      {
-        tool: {
-          driver: {
-            name: 'DEVLOOM',
-            version: DEVLOOM_VERSION,
-            informationUri: REPO_URL,
-            rules: buildRules(placeable),
-          },
-        },
-        results: placeable.map(buildResult),
-        columnKind: 'utf16CodeUnits',
-      },
-    ],
-  };
-  return { sarif: `${JSON.stringify(report, null, 2)}\n`, unplaced };
+  return buildSarifReportForResults([result]);
 }

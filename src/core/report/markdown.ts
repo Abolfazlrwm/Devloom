@@ -12,7 +12,8 @@ const SEVERITY_LABEL: Record<Severity, string> = {
 
 function findingLocation(finding: Finding): string {
   if (finding.file === undefined) return '';
-  return finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+  const location = finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+  return finding.folder !== undefined ? `${finding.folder}/${location}` : location;
 }
 
 function codeBlock(text: string): string {
@@ -35,10 +36,23 @@ export function buildMarkdownReport(result: AnalysisResult): string {
     findings,
     checkResults.filter((check) => check.error !== undefined).length,
   );
-  lines.push(`- **Workspace:** ${context.workspaceName} (${context.root})`);
+  const folders = result.folders;
+  lines.push(
+    `- **Workspace:** ${context.workspaceName}` +
+      (folders === undefined ? ` (${context.root})` : ` — ${folders.length} folders`),
+  );
   lines.push(`- **Generated:** ${result.finishedAt}`);
   lines.push(`- **DEVLOOM version:** ${DEVLOOM_VERSION}`);
   lines.push(`- **Health score:** ${health.score}/100 (${health.grade} — ${health.label})`);
+  if (folders !== undefined) {
+    for (const folder of folders) {
+      lines.push(
+        `  - **${folder.name}** — ${folder.health.score}/100 (${folder.health.grade}) · ` +
+          `${folder.filesScanned} file(s) · ${folder.findings} finding(s)` +
+          (folder.truncated ? ' · scan truncated' : ''),
+      );
+    }
+  }
   lines.push(
     `- **Workspace trust:** ${context.trusted ? 'trusted' : 'untrusted (limited analysis)'}`,
   );
@@ -130,7 +144,8 @@ export function buildMarkdownReport(result: AnalysisResult): string {
   for (const check of checkResults) {
     const status = check.error === undefined ? 'ok' : `error: ${check.error}`;
     lines.push(
-      `- \`${check.checkId}\`: ${check.findings.length} finding(s) in ${check.durationMs}ms — ${status}`,
+      `- \`${check.checkId}\`${check.folder !== undefined ? ` — ${check.folder}` : ''}: ` +
+        `${check.findings.length} finding(s) in ${check.durationMs}ms — ${status}`,
     );
   }
   lines.push('');

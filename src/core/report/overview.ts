@@ -27,7 +27,8 @@ function countSeverities(findings: readonly Finding[]): Record<Severity, number>
 
 function locationOf(finding: Finding): string {
   if (finding.file === undefined) return '';
-  return finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+  const location = finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+  return finding.folder !== undefined ? `${finding.folder}/${location}` : location;
 }
 
 function cell(text: string): string {
@@ -64,9 +65,13 @@ export function buildOverviewMarkdown(result: AnalysisResult): string {
     checkResults.filter((check) => check.error !== undefined).length,
   );
   const lines: string[] = [];
+  const folders = result.folders;
 
   lines.push('# DEVLOOM — Workspace Doctor', '');
-  lines.push(`**Workspace:** ${cell(context.workspaceName)} (${cell(context.root)})`);
+  lines.push(
+    `**Workspace:** ${cell(context.workspaceName)}` +
+      (folders === undefined ? ` (${cell(context.root)})` : ` — ${folders.length} folders`),
+  );
   lines.push(`**Generated:** ${result.finishedAt}`);
   lines.push(`**Health score:** ${health.score}/100 — ${health.grade} (${health.label})`);
   lines.push(
@@ -74,6 +79,17 @@ export function buildOverviewMarkdown(result: AnalysisResult): string {
       `${context.truncated ? ' (scan truncated at the configured limit)' : ''}` +
       ` · **Workspace trust:** ${context.trusted ? 'trusted' : 'untrusted — limited analysis'}`,
   );
+  if (folders !== undefined) {
+    lines.push('');
+    for (const folder of folders) {
+      lines.push(
+        `- **${cell(folder.name)}** — ${folder.health.score}/100 (${folder.health.grade}) · ` +
+          `${folder.filesScanned} file${folder.filesScanned === 1 ? '' : 's'} · ` +
+          `${folder.findings} finding${folder.findings === 1 ? '' : 's'}` +
+          (folder.truncated ? ' · scan truncated' : ''),
+      );
+    }
+  }
   lines.push('', `> ${healthVerdict(findings)}`, '');
 
   if (result.rc !== undefined) {

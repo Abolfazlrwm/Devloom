@@ -91,6 +91,12 @@ export interface Finding {
   line?: number;
   /** Suggested fix as copyable text. */
   fix?: Fix;
+  /**
+   * Name of the workspace folder this finding belongs to, set only in
+   * merged multi-root results (single-folder analyses leave it unset).
+   * The `file` path stays relative to that folder.
+   */
+  folder?: string;
 }
 
 /** A language or ecosystem detected in the workspace. */
@@ -200,6 +206,30 @@ export interface CheckResult {
   durationMs: number;
   /** Error message when the check itself failed (vs. produced findings). */
   error?: string;
+  /** Owning workspace folder name, set only in merged multi-root results. */
+  folder?: string;
+}
+
+/**
+ * Health verdict of one workspace folder inside a multi-root analysis.
+ * The health shape mirrors `computeHealthScore` without importing it here
+ * (types.ts stays dependency-free).
+ */
+export interface FolderSummary {
+  /** Workspace folder display name. */
+  name: string;
+  /** Absolute host path of the folder root. */
+  root: string;
+  trusted: boolean;
+  /** Files collected inside this folder. */
+  filesScanned: number;
+  /** True when this folder's walk hit `maxFiles`. */
+  truncated: boolean;
+  /** Findings produced inside this folder. */
+  findings: number;
+  /** Checks that failed (crashed) inside this folder. */
+  failedChecks: number;
+  health: { score: number; grade: string; label: string };
 }
 
 /** Complete result of an analysis run. */
@@ -213,6 +243,12 @@ export interface AnalysisResult {
   checkResults: CheckResult[];
   /** How `.devloomrc.json` shaped this run; absent without a valid file. */
   rc?: RcSummary;
+  /**
+   * Per-folder verdicts, present only when the analysis covered several
+   * workspace roots at once (multi-root merge). Single-folder results —
+   * including the headless CLI — never set this field.
+   */
+  folders?: FolderSummary[];
 }
 
 /** Summary of the workspace configuration applied to an analysis run. */

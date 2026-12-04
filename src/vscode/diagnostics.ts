@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import type { AnalysisResult, Finding, Severity } from '../core/types';
+import type { Finding, Severity } from '../core/types';
+import type { FolderAnalysis } from './analyzerService';
 
 /**
  * Surfaces DEVLOOM findings in the native Problems panel.
@@ -54,8 +55,7 @@ export class DevloomDiagnostics implements vscode.Disposable {
   private readonly configListener: vscode.Disposable;
   /** Findings behind the diagnostics of the latest render (for quick fixes). */
   private readonly byDiagnostic = new Map<string, Finding>();
-  private folder: vscode.WorkspaceFolder | undefined;
-  private result: AnalysisResult | undefined;
+  private parts: readonly FolderAnalysis[] = [];
 
   constructor() {
     this.collection = vscode.languages.createDiagnosticCollection('devloom');
@@ -69,16 +69,19 @@ export class DevloomDiagnostics implements vscode.Disposable {
     return this.byDiagnostic.get(diagnosticKey(uri, diagnostic));
   }
 
-  /** Called with the latest analysis result (or undefined to clear). */
-  update(folder: vscode.WorkspaceFolder | undefined, result: AnalysisResult | undefined): void {
-    this.folder = folder;
-    this.result = result;
+  /**
+   * Called with the per-folder results of the latest run (empty to clear).
+   * Rendering happens per folder so every `file` path resolves against its
+   * own root — the core of correct multi-root diagnostics.
+   */
+  update(parts: readonly FolderAnalysis[]): void {
+    this.parts = parts;
     this.render();
   }
 
   private render(): void {
     this.byDiagnostic.clear();
-    if (this.result === undefined || this.folder === undefined) {
+    if (this.parts.length === 0) {
       this.collection.clear();
       return;
     }
@@ -90,29 +93,30 @@ export class DevloomDiagnostics implements vscode.Disposable {
       return;
     }
 
-    const byFile = new Map<string, vscode.Diagnostic[]>();
-    for (const finding of this.result.findings) {
-      if (finding.file === undefined || finding.file === '') continue;
-      const described = describeFinding(finding);
-      const diagnostic = new vscode.Diagnostic(
-        new vscode.Range(described.line, 0, described.line, 0),
-        described.message,
-        described.severity,
-      );
-      diagnostic.source = 'Devloom';
-      diagnostic.code = described.code;
-      const list = byFile.get(finding.file);
-      if (list === undefined) byFile.set(finding.file, [diagnostic]);
-      else list.push(diagnostic);
-      if (finding.fix !== undefined) {
-        const uri = vscode.Uri.joinPath(this.folder.uri, finding.file);
-        this.byDiagnostic.set(diagnosticKey(uri, diagnostic), finding);
-      }
-    }
-
     const entries: Array<[vscode.Uri, vscode.Diagnostic[]]> = [];
-    for (const [file, diagnostics] of byFile) {
-      entries.push([vscode.Uri.joinPath(this.folder.uri, file), diagnostics]);
+    for (const part of this.parts) {
+      const byFile = new Map<string, vscode.Diagnostic[]>();
+      for (const finding of part.result.findings) {
+        if (finding.file === undefined || finding.file === '') continue;
+        const described = describeFinding(finding);
+        const diagnostic = new vscode.Diagnostic(
+          new vscode.Range(described.line, 0, described.line, 0),
+          described.message,
+          described.severity,
+        );
+        diagnostic.source = 'Devloom';
+        diagnostic.code = described.code;
+        const list = byFile.get(finding.file);
+        if (list === undefined) byFile.set(finding.file, [diagnostic]);
+        else list.push(diagnostic);
+        if (finding.fix !== undefined) {
+          const uri = vscode.Uri.joinPath(part.folder.uri, finding.file);
+          this.byDiagnostic.set(diagnosticKey(uri, diagnostic), finding);
+        }
+      }
+      for (const [file, diagnostics] of byFile) {
+        entries.push([vscode.Uri.joinPath(part.folder.uri, file), diagnostics]);
+      }
     }
     this.collection.set(entries);
   }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildSarifReport, countUnplaced } from '../src/core/report/sarif';
+import {
+  buildSarifReport,
+  buildSarifReportForResults,
+  countUnplaced,
+} from '../src/core/report/sarif';
 import { DEVLOOM_VERSION } from '../src/core/report/meta';
 import type { AnalysisResult, Finding } from '../src/core/types';
 
@@ -17,11 +21,11 @@ function finding(overrides: Partial<Finding> = {}): Finding {
   };
 }
 
-function resultOf(findings: readonly Finding[]): AnalysisResult {
+function resultOf(findings: readonly Finding[], workspaceName = 'w'): AnalysisResult {
   return {
     context: {
-      root: '/w',
-      workspaceName: 'w',
+      root: `/w/${workspaceName}`,
+      workspaceName,
       files: [],
       truncated: false,
       config: { maxFiles: 10, excluded: [], maxReadChars: 100 },
@@ -168,5 +172,36 @@ describe('buildSarifReport', () => {
     const { sarif } = buildSarifReport(resultOf([finding()]));
     expect(sarif.endsWith('\n')).toBe(true);
     expect(sarif.endsWith('\n\n')).toBe(false);
+  });
+});
+
+describe('buildSarifReportForResults (multi-root)', () => {
+  it('emits one run per folder and keeps folder-relative locations', () => {
+    const { sarif, unplaced } = buildSarifReportForResults([
+      resultOf([finding()], 'frontend'),
+      resultOf([finding({ id: 'django.debug-true' })], 'backend'),
+      resultOf([finding({ id: 'deps.no-lockfile', file: undefined })], 'tools'),
+    ]);
+    expect(unplaced).toBe(1);
+    const parsed = JSON.parse(sarif) as {
+      runs: Array<{
+        results: Array<{
+          ruleId: string;
+          locations: Array<{ physicalLocation: { artifactLocation: { uri: string } } }>;
+        }>;
+      }>;
+    };
+    expect(parsed.runs).toHaveLength(3);
+    expect(parsed.runs[0].results[0].ruleId).toBe('env.gitignore-env');
+    // Locations stay folder-relative: the run IS the folder root.
+    expect(parsed.runs[1].results[0].locations[0].physicalLocation.artifactLocation.uri).toBe(
+      '.env',
+    );
+    expect(parsed.runs[2].results).toHaveLength(0);
+  });
+
+  it('matches buildSarifReport byte-for-byte for a single result', () => {
+    const result = resultOf([finding()]);
+    expect(buildSarifReportForResults([result])).toEqual(buildSarifReport(result));
   });
 });

@@ -57,7 +57,10 @@ function findingTooltip(finding: Finding): vscode.MarkdownString {
   );
   markdown.appendMarkdown(`Check: \`${finding.id}\``);
   if (finding.file !== undefined) {
-    const location = finding.line !== undefined ? `${finding.file}:${finding.line}` : finding.file;
+    const location =
+      (finding.folder !== undefined ? `${finding.folder}/` : '') +
+      finding.file +
+      (finding.line !== undefined ? `:${finding.line}` : '');
     markdown.appendMarkdown(` · Location: \`${location}\``);
   }
   if (finding.detail !== undefined) {
@@ -120,8 +123,10 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
       const item = new vscode.TreeItem(finding.title, vscode.TreeItemCollapsibleState.None);
       item.description =
         finding.file !== undefined
-          ? `${finding.file}${finding.line !== undefined ? `:${finding.line}` : ''}`
-          : finding.severity;
+          ? `${finding.folder !== undefined ? `${finding.folder}/` : ''}${finding.file}${
+              finding.line !== undefined ? `:${finding.line}` : ''
+            }`
+          : (finding.folder ?? finding.severity);
       item.iconPath = new vscode.ThemeIcon(SEVERITY_ICONS[finding.severity]);
       item.tooltip = findingTooltip(finding);
       item.contextValue =
@@ -162,6 +167,7 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
     if (this.result === undefined) return [];
 
     const { context, findings } = this.result;
+    const folders = this.result.folders;
     return [
       {
         kind: 'section',
@@ -177,6 +183,22 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
         expanded: true,
         children: this.findingsChildren(findings),
       },
+      ...(folders !== undefined && folders.length > 0
+        ? [
+            {
+              kind: 'section' as const,
+              label: `Folders (${folders.length})`,
+              icon: new vscode.ThemeIcon('folder-active'),
+              expanded: true,
+              children: folders.map((folder) =>
+                leaf(folder.name, 'folder-active', {
+                  description: `${folder.filesScanned} files · ${folder.health.score}/100 (${folder.health.grade})`,
+                  tooltip: `${folder.root}\n\n${folder.findings} finding(s), ${folder.failedChecks} failed check(s) — ${folder.health.label}`,
+                }),
+              ),
+            },
+          ]
+        : []),
       {
         kind: 'section',
         label: 'Scan Details',

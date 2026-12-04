@@ -12,6 +12,17 @@ interface JsonReport {
     trusted: boolean;
     filesScanned: number;
     truncated: boolean;
+    /** Present only for merged multi-root analyses. */
+    folders?: Array<{
+      name: string;
+      root: string;
+      trusted: boolean;
+      filesScanned: number;
+      truncated: boolean;
+      findings: number;
+      failedChecks: number;
+      health: { score: number; grade: string; label: string };
+    }>;
   };
   detections: {
     languages: Array<{ id: string; name: string; supported: boolean; evidence: string[] }>;
@@ -46,9 +57,17 @@ interface JsonReport {
     detail?: string;
     file?: string;
     line?: number;
+    /** Owning workspace folder name, multi-root merges only. */
+    folder?: string;
     fix?: { description: string; text?: string; preview?: FixPreview };
   }>;
-  checks: Array<{ id: string; findings: number; durationMs: number; error?: string }>;
+  checks: Array<{
+    id: string;
+    findings: number;
+    durationMs: number;
+    error?: string;
+    folder?: string;
+  }>;
 }
 
 /**
@@ -72,6 +91,7 @@ export function buildJsonReport(result: AnalysisResult): string {
       trusted: context.trusted,
       filesScanned: context.files.length,
       truncated: context.truncated,
+      ...(result.folders === undefined ? {} : { folders: result.folders }),
     },
     detections: {
       languages: context.detections.languages,
@@ -97,6 +117,7 @@ export function buildJsonReport(result: AnalysisResult): string {
       findings: check.findings.length,
       durationMs: check.durationMs,
       ...(check.error === undefined ? {} : { error: check.error }),
+      ...(check.folder === undefined ? {} : { folder: check.folder }),
     })),
   };
   return `${JSON.stringify(report, null, 2)}\n`;

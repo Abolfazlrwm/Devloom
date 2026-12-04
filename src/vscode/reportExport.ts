@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import type { AnalyzerService } from './analyzerService';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
-import { buildSarifReport } from '../core/report/sarif';
+import { buildSarifReportForResults } from '../core/report/sarif';
 
 /** Supported report export formats. */
 export type ExportFormat = 'json' | 'markdown' | 'sarif';
@@ -31,9 +31,14 @@ export async function exportReport(analyzer: AnalyzerService, format: ExportForm
   if (format === 'json') {
     content = buildJsonReport(result);
   } else if (format === 'sarif') {
-    const sarif = buildSarifReport(result);
-    content = sarif.sarif;
-    unplaced = sarif.unplaced;
+    // One SARIF run per workspace folder: every folder keeps its own root
+    // and relative paths, which is exactly how SARIF models a multi-root
+    // workspace. A single-folder run produces one run — identical output
+    // to before.
+    const perFolder = analyzer.folders.map((part) => part.result);
+    const built = buildSarifReportForResults(perFolder.length > 0 ? perFolder : [result]);
+    content = built.sarif;
+    unplaced = built.unplaced;
   } else {
     content = buildMarkdownReport(result);
   }

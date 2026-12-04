@@ -7,6 +7,7 @@ import type { DevloomDocuments } from './documents';
 import { openMarkdownPreview, overviewUri } from './documents';
 import type { FixPreviewProvider } from './fixPreview';
 import { openFixDiff } from './fixPreview';
+import { folderForFinding } from './folders';
 import { exportReport } from './reportExport';
 import type { DevloomTree } from './tree';
 
@@ -37,20 +38,20 @@ function asFinding(arg: unknown): Finding | undefined {
  */
 const handlers: Record<CommandId, HandlerFactory> = {
   'devloom.projectOverview': (_context, services) => async () => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
+    const folders = vscode.workspace.workspaceFolders ?? [];
     if (services.analyzer.result === undefined) {
-      if (folder === undefined) {
+      if (folders.length === 0) {
         void vscode.window.showWarningMessage('Devloom: open a folder to analyze it first.');
         return;
       }
       // First visit: run the doctor, then show the rendered overview.
-      await services.analyzer.analyze(folder, vscode.workspace.isTrusted);
+      await services.analyzer.analyze(folders, vscode.workspace.isTrusted);
     }
     if (services.analyzer.result === undefined) return;
     await openMarkdownPreview(overviewUri());
   },
   'devloom.analyzeWorkspace': (_context, services) => () =>
-    services.analyzer.analyze(vscode.workspace.workspaceFolders?.[0], vscode.workspace.isTrusted),
+    services.analyzer.analyze(vscode.workspace.workspaceFolders ?? [], vscode.workspace.isTrusted),
   'devloom.openFinding': () => (arg) => {
     const finding = asFinding(arg);
     if (finding === undefined) {
@@ -63,7 +64,7 @@ const handlers: Record<CommandId, HandlerFactory> = {
       );
       return;
     }
-    const folder = vscode.workspace.workspaceFolders?.[0];
+    const folder = folderForFinding(finding);
     if (folder === undefined) {
       void vscode.window.showWarningMessage('Devloom: open the workspace folder first.');
       return;
@@ -100,7 +101,7 @@ const handlers: Record<CommandId, HandlerFactory> = {
       );
       return;
     }
-    const folder = vscode.workspace.workspaceFolders?.[0];
+    const folder = folderForFinding(finding);
     if (folder === undefined) {
       void vscode.window.showWarningMessage('Devloom: open the workspace folder first.');
       return;

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { analyzeWorkspace } from '../src/core/analyzer/analyze';
+import { mergeAnalysisResults } from '../src/core/analyzer/merge';
 import { buildJsonReport } from '../src/core/report/json';
 import { buildMarkdownReport } from '../src/core/report/markdown';
+import { buildOverviewMarkdown } from '../src/core/report/overview';
 import { DEVLOOM_VERSION } from '../src/core/report/meta';
 import { loadFixture } from './helpers/fixtures';
 import { FakeFs } from './helpers/fakeFs';
@@ -113,5 +115,53 @@ describe('copy-only fix previews in reports', () => {
     expect(text).toContain('+++ b/.gitignore');
     expect(text).toContain('+node_modules/');
     expect(text).toContain('Copy-only preview of `.gitignore`');
+  });
+});
+
+describe('multi-root merged reports', () => {
+  async function mergedFixture() {
+    const node = await analyzeFixture('node-basic', '/workspace/node-basic');
+    const django = await analyzeFixture('django-basic', '/workspace/django-basic');
+    return mergeAnalysisResults([node, django], 'monorepo');
+  }
+
+  it('JSON: workspace carries folder summaries, findings carry their folder', async () => {
+    const merged = await mergedFixture();
+    const report = JSON.parse(buildJsonReport(merged)) as {
+      workspace: {
+        name: string;
+        filesScanned: number;
+        folders?: Array<{ name: string; filesScanned: number; health: { score: number } }>;
+      };
+      findings: Array<{ id: string; folder?: string; file?: string }>;
+      checks: Array<{ id: string; folder?: string }>;
+      summary: { total: number };
+    };
+
+    expect(report.workspace.name).toBe('monorepo');
+    expect(report.workspace.folders?.map((f) => f.name)).toEqual(['node-basic', 'django-basic']);
+    expect(report.workspace.filesScanned).toBe(merged.context.files.length);
+    expect(report.findings).toHaveLength(merged.findings.length);
+    for (const finding of report.findings) expect(finding.folder).toBeDefined();
+    expect(report.checks.every((check) => check.folder !== undefined)).toBe(true);
+    expect(report.summary.total).toBe(merged.findings.length);
+  });
+
+  it('Markdown: folder bullets and folder-prefixed locations', async () => {
+    const text = buildMarkdownReport(await mergedFixture());
+    expect(text).toContain('**Workspace:** monorepo — 2 folders');
+    expect(text).toContain('- **django-basic** — ');
+    expect(text).toContain('`django-basic/mysite/settings.py:12`');
+    expect(text).toContain('`django.debug-true` — django-basic');
+    // Secret values never leak, even merged.
+    expect(text).not.toContain('fixture-placeholder');
+  });
+
+  it('overview: honest multi-root header and per-folder verdicts', async () => {
+    const text = buildOverviewMarkdown(await mergedFixture());
+    expect(text).toContain('**Workspace:** monorepo — 2 folders');
+    expect(text).toContain('- **django-basic** — ');
+    expect(text).toContain('- **node-basic** — ');
+    expect(text).not.toContain('(/workspace/');
   });
 });
