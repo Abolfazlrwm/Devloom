@@ -1,0 +1,57 @@
+name: DEVLOOM Scan
+
+# The doctor scans its own repository — full dogfooding. The headless CLI
+# (dist/cli.js, built from the same core the VS Code extension uses) runs
+# the analysis in CI and uploads the findings as SARIF 2.1.0 to GitHub Code
+# Scanning, so DEVLOOM's own verdict is visible in the Security tab.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly Monday 06:00 UTC hygiene sweep.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  scan:
+    name: Analyze this repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.9
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the headless CLI
+        run: pnpm build
+
+      - name: Run the doctor
+        # --fail-on none: the SARIF upload is the verdict channel; a finding
+        # fails the pipeline only when the consumer opts in (docs/ci.md).
+        run: node dist/cli.js analyze . --format sarif --output devloom.sarif --fail-on none
+
+      - name: Upload SARIF to Code Scanning
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: devloom.sarif
+          category: devloom
+
+      - name: Attach the report to the run summary
+        run: node dist/cli.js analyze . --format overview >> "$GITHUB_STEP_SUMMARY"

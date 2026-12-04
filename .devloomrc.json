@@ -1,0 +1,7 @@
+{
+  // DEVLOOM's own repository config. The doctor analyzes the extension
+  // source, not the deliberately dirty test fixtures under test/fixtures/
+  // (a committed .env, Django models without migrations) — findings inside
+  // fixtures are test data by construction.
+  "ignore": ["test/fixtures/"]
+}
