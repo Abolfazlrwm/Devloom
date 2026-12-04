@@ -93,9 +93,11 @@ under each root, and SARIF exports become one run per folder.
 | Django             | `DEBUG = True` (warning) · hard-coded or missing `SECRET_KEY` (error) · empty `ALLOWED_HOSTS` (warning) · apps with models but no migrations (warning)                                                                   |
 | TypeScript config  | missing `tsconfig.json` (warning) · `strict` not enabled, resolved through `extends` chains (warning) · broken `extends` target (error) · `include` entry matching nothing (warning) · legacy `target` (hint)            |
 | Docker Compose     | obsolete top-level `version` key (warning) · unpinned or `:latest` images (warning) · databases published on `0.0.0.0` (warning) · hardcoded credentials in `environment` (error) · missing `env_file` (error)           |
+| Containers         | Dockerfile without a `.dockerignore` — stack-aware starter preview, `COPY . .` called out explicitly (warning)                                                                                                           |
 | Monorepo hygiene   | dead workspace glob (warning) · workspace path without `package.json` (error) · duplicate package names (error) · packages missing `name`/`version` (hint) · mixed lockfiles (warning) · publishable root (warning)      |
 | VCS & secrets      | missing `.gitignore` with a stack-aware starter (warning) · `.env` variants/nested env files a `git add .` would commit (error) · `node_modules`/`venv` on disk but not ignored (warning) · OS junk files tracked (hint) |
-| Repository hygiene | no README (warning) · no license file (hint) · `package.json` without a `test` script (info)                                                                                                                             |
+| Repository hygiene | no README (warning) · no license file (hint) · no `.editorconfig` with a stack-aware starter (hint) · `package.json` without a `test` script (info)                                                                      |
+| CI                 | no CI configuration among GitHub Actions/GitLab/CircleCI/Azure/Bitbucket/Travis/Drone/Woodpecker/Jenkins — copyable, package-manager-aware Actions starter (info)                                                        |
 
 **Detected stacks:** Python, JavaScript, TypeScript (analyzed); Go, Rust,
 Java, C#, Ruby, PHP (reported only). Package managers: pnpm, npm, yarn, pip,
@@ -316,6 +318,7 @@ refuses to gate on. The full story lives in
 - 0.6 ✅ — quick-fix diff previews (shipped: copy-only, never auto-applied)
 - 0.7 ✅ — multi-root workspaces: one verdict for every folder (shipped)
 - 0.8 ✅ — the report you can share: one self-contained HTML dashboard (shipped)
+- 0.9 ✅ — three new doctor rounds: CI config, .dockerignore, .editorconfig (shipped)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog

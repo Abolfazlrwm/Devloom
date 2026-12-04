@@ -4,6 +4,35 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] — The Doctor Adds New Rounds — 2026-12-04
+
+Three more checks join the doctor, each shipping a fix the user can act on
+immediately: CI presence, the Docker build context, and editor conventions.
+The check count grows from 36 to 39.
+
+### Added
+
+- **`ci.config-missing` (info)**: fires when a code project carries no
+  recognized CI configuration — GitHub Actions, GitLab CI, CircleCI, Azure
+  Pipelines, Bitbucket, Travis, Drone, Woodpecker or Jenkins — and the fix
+  is a copyable GitHub Actions starter tailored to the workspace: the
+  install command follows the detected package manager (`npm ci`,
+  `pnpm install --frozen-lockfile`, `yarn --frozen-lockfile`), the test step
+  appears only when a test script or a known framework exists, and Django
+  projects get `python manage.py test`.
+- **`container.dockerignore-missing` (warning)**: fires when a Dockerfile
+  has no `.dockerignore` beside it (or at the workspace root). When the
+  Dockerfile copies the whole context, the detail names `COPY . .`
+  explicitly — that is how `.env` files, dependency folders and VCS history
+  end up inside image layers. The fix carries a full `FixPreview`, so the
+  suggested starter renders as a diff in the editor, the HTML dashboard and
+  the Markdown report, tailored to the detected stack.
+- **`repo.editorconfig-missing` (hint)**: fires when a code project has no
+  root `.editorconfig`; the fix is a sensible starter whose indent sections
+  follow the detected languages (4-space Python, 2-space JS/TS/JSON/YAML).
+- Every new fix stays copy-only, exactly like the rest of DEVLOOM: nothing
+  is ever written to the workspace.
+
 ## [0.8.0] — The Report You Can Share — 2026-12-04
 
 A fourth export format lands: one self-contained HTML dashboard that carries

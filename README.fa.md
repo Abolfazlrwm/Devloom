@@ -93,9 +93,11 @@ Workspace** دکتر را کامل در تک‌تک پوشه‌ها اجرا م�
 | Django             | `DEBUG = True` (warning) · `SECRET_KEY` هاردکد یا ناموجود (error) · خالی‌بودن `ALLOWED_HOSTS` (warning) · اپ دارای مدل بدون migration (warning)                                                                           |
 | تنظیمات TypeScript | نبودن `tsconfig.json` (warning) · فعال‌نبودن `strict` با ردیابی زنجیرهٔ `extends` (warning) · مقصد شکستهٔ `extends` (error) · مسیر `include` بدون نتیجه (warning) · `target` قدیمی (hint)                                   |
 | Docker Compose     | کلید منسوخ `version` در سطح بالا (warning) · تصاویر بدون تگ یا `:latest` (warning) · پایگاه‌داده روی `0.0.0.0` (warning) · رمز هاردکدشده در `environment` (error) · نبودن `env_file` (error)                              |
+| کانتینرها          | Dockerfile بدون `.dockerignore` — پیشنهاد متناسب با استک، با ذکر صریح `COPY . .` (warning)                                                                                                                                |
 | بهداشت monorepo    | glob مردهٔ workspace (warning) · مسیر workspace بدون `package.json` (error) · نام تکراری پکیج‌ها (error) · پکیج بدون `name`/`version` (hint) · lockfileهای ترکیبی (warning) · ریشهٔ قابل‌انتشار (warning)                   |
 | VCS و رمزها        | نبودن `.gitignore` با پیشنهاد متناسب با استک (warning) · فایل‌های `.env` که `git add .` آن‌ها را کامیت می‌کند (error) · `node_modules`/`venv` روی دیسک ولی ignore نشده (warning) · فایل‌های آشغال OS در ردیابی git (hint) |
-| بهداشت مخزن        | نبودن README (warning) · نبودن فایل لایسنس (hint) · `package.json` بدون اسکریپت `test` (info)                                                                                                                             |
+| بهداشت مخزن        | نبودن README (warning) · نبودن فایل لایسنس (hint) · نبودن `.editorconfig` با پیشنهاد متناسب با استک (hint) · `package.json` بدون اسکریپت `test` (info)                                                                    |
+| CI                 | نبودن هیچ تنظیم CI در میان GitHub Actions/GitLab/CircleCI/Azure/Bitbucket/Travis/Drone/Woodpecker/Jenkins — استارتر Actions قابل‌کپی و متناسب با مدیر پکیج (info)                                                         |
 
 **استک‌های تشخیص‌داده‌شده:** Python، JavaScript، TypeScript (تحلیل کامل)؛
 Go، Rust، Java، C#، Ruby، PHP (فقط گزارش). مدیر پکیج‌ها: pnpm، npm، yarn،
@@ -302,6 +304,7 @@ DEVLOOM عمداً روی هیچ کارتی قفل نمی‌شود. جزئیات
 - 0.6 ✅ — پیش‌نمایش diff برای راه‌حل‌ها (منتشر شد: فقط کپی، هرگز خودکار اعمال‌نشدنی)
 - 0.7 ✅ — فضاهای کاری چندریشه‌ای: یک حکم برای هر پوشه (منتشر شد)
 - 0.8 ✅ — گزارشی که می‌شود به اشتراک گذاشت: یک داشبورد HTML تکی‌فایل (منتشر شد)
+- 0.9 ✅ — سه دور جدید برای دکتر: تنظیمات CI، ‏.dockerignore، ‏.editorconfig (منتشر شد)
 - بعداً — رابط چندزبانه، فضاهای کاری ریموت و container ها (خارج از محدودهٔ 0.x)
 
 ## تغییرات
