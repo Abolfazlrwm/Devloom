@@ -4,6 +4,47 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] — One Verdict for Every Folder — 2026-12-04
+
+Multi-root workspaces are first-class now: the doctor analyzes every
+workspace folder, gives each one its own complete verdict and health score,
+and publishes a single merged result in which every finding knows the
+folder it belongs to.
+
+### Added
+
+- **Multi-root analysis**: Devloom: Analyze Workspace runs the full doctor
+  in every workspace folder — each with its own `.devloomrc.json`,
+  detections, trust handling and health score — and the extension publishes
+  the merged aggregate. Single-folder workspaces behave exactly as before:
+  merging one result is the identity function, with no folder fields set.
+- **Folder attribution**: findings and check results in a merged result
+  carry the owning folder's name, and locations render as
+  `folder/file:line` in the sidebar, tooltips, Project Overview, Markdown
+  and JSON reports. The Problems panel resolves diagnostics under each
+  folder's own root, and Copy fix / Preview fix diff / Open Finding all
+  resolve against the right folder.
+- **Per-folder summaries** (`FolderSummary`): the sidebar grows a Folders
+  section (files, score, grade per folder), the status bar tooltip lists
+  per-folder scores, and merged JSON reports carry a `workspace.folders`
+  array.
+- **SARIF multi-run**: multi-root exports encode one SARIF run per folder —
+  the standard representation of several roots — with folder-relative
+  locations preserved; single-folder exports stay byte-identical to 0.6.0.
+- The integration runner opens multi-root workspaces
+  (`run.mjs <dir> [dir2 ...] [--out <dir>]`), and the packaged-VSIX test
+  asserts folder attribution, per-folder summaries and diagnostics under
+  every folder root inside real VS Code.
+
+### Changed
+
+- **Cardless release pipeline**: the Visual Studio Marketplace publish
+  workflow is removed — its Azure DevOps sign-up requires regional payment
+  verification (a bank card) and is unavailable in some regions. Releases
+  ship automatically through GitHub Releases and the one-line installer;
+  Open VSX remains one free token away, and its workflow now skips quietly
+  with a warning while `OVSX_PAT` is unset, keeping CI green either way.
+
 ## [0.6.0] — Fixes You Can See — 2026-12-04
 
 The roadmap promise lands: quick fixes that show the change before you copy

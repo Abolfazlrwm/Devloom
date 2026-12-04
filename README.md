@@ -76,6 +76,13 @@ compose files, env markers, `.gitignore`, `.devloomrc.json`, ...) — window
 progress, no toasts, no noise. Both behaviors have settings, and teams can
 tune the doctor itself through a committed [`.devloomrc.json`](#configuration).
 
+Multi-root workspaces get one honest verdict per folder: **Analyze
+Workspace** runs the full doctor in every folder — each with its own
+`.devloomrc.json`, detections and health score — and the panel adds a
+Folders section with per-folder scores. Every finding knows its folder
+(`folder/file:line` in locations), the Problems panel resolves diagnostics
+under each root, and SARIF exports become one run per folder.
+
 ## What it checks
 
 | Area               | Checks (severity when tripped)                                                                                                                                                                                           |
@@ -246,10 +253,11 @@ Windows CI.
 
 ### Integration testing against the packaged VSIX
 
-`pnpm test:vsix -- <projectDir> [outputDir]` (env: `DEVLOOM_VSIX_DIR`,
-`DEVLOOM_VSIX_FILE`, `DEVLOOM_VSCODE_PATH`) launches a real VS Code with the
-packaged extension bits, installs the `.vsix` through the editor's own CLI,
-opens a real workspace, runs `Devloom: Analyze Workspace` and asserts on the
+`pnpm test:vsix -- <projectDir> [projectDir2 ...] [--out <outputDir>]` (env:
+`DEVLOOM_VSIX_DIR`, `DEVLOOM_VSIX_FILE`, `DEVLOOM_VSCODE_PATH`) launches a
+real VS Code with the packaged extension bits, installs the `.vsix` through
+the editor's own CLI, opens the workspace (two or more directories open a
+multi-root workspace), runs `Devloom: Analyze Workspace` and asserts on the
 published result. v0.2.0 was validated this way against real open-source
 projects: a rendered cookiecutter-django app, MDN's locallibrary tutorial,
 VueUse and Express — which is also how the django-environ `SECRET_KEY`
@@ -304,6 +312,7 @@ refuses to gate on. The full story lives in
 ## Roadmap
 
 - 0.6 ✅ — quick-fix diff previews (shipped: copy-only, never auto-applied)
+- 0.7 ✅ — multi-root workspaces: one verdict for every folder (shipped)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
