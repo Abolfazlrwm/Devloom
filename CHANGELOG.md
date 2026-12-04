@@ -4,6 +4,34 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] — The Report You Can Share — 2026-12-04
+
+A fourth export format lands: one self-contained HTML dashboard that carries
+the whole verdict — score ring, severity bars, per-folder cards, detections,
+findings with copyable fixes and colored diff previews, and the checks
+table — in a single file you can attach to an issue, an e-mail or CI
+artifacts and open in any browser, offline.
+
+### Added
+
+- **Single-file HTML report** (`core/report/html.ts`): a complete HTML
+  document with every style inlined — no JavaScript, no web fonts, no
+  images, no network requests. The SVG score ring, severity bars, detection
+  chips, folder cards and checks table are pure markup, so the file renders
+  identically everywhere; every dynamic value is escaped and `.env` values
+  never reach the output.
+- **`Devloom: Export Report (HTML)`**: the new command sits next to the
+  JSON, Markdown and SARIF exports in the command palette, the sidebar
+  title bar and the walkthrough, saving through the native dialog with a
+  `devloom-report.html` default.
+- **CLI learns `--format html`**: `node dist/cli.js analyze . --format html
+-o report.html` produces the same dashboard headlessly, so CI pipelines
+  can attach it as an artifact next to SARIF.
+- Built from the merged multi-root result: folder attribution
+  (`folder/file:line` in locations) and per-folder cards with
+  score/grade/label appear exactly as in the editor, and the applied
+  `.devloomrc.json` configuration gets its own section.
+
 ## [0.7.0] — One Verdict for Every Folder — 2026-12-04
 
 Multi-root workspaces are first-class now: the doctor analyzes every

@@ -11,7 +11,7 @@ dependencies, environment hygiene, Django, TypeScript, Docker Compose,
 monorepo and repository health, and prescribes fixes you copy yourself. It
 never edits a file, never runs a shell command, and phones nobody home.
 Works in VS Code, in your terminal, and in CI — with SARIF output for
-GitHub Code Scanning.
+GitHub Code Scanning and a shareable single-file HTML dashboard.
 
 [![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
@@ -53,7 +53,8 @@ Every finding row is actionable: click to jump to `file:line`, hover for a
 rich tooltip with the fix as a fenced snippet, use the inline actions to
 **copy the fix** or ask the optional **AI assistant** to explain it.
 **Devloom: Project Overview** renders a live Markdown report in the preview
-panel; results export to JSON or Markdown for your team.
+panel; results export to JSON, Markdown, SARIF or a single-file HTML
+dashboard for your team.
 
 Diagnostics in the Problems panel carry **quick fixes** too: the lightbulb
 offers **Copy fix** (snippet to the clipboard) and — for findings that edit
@@ -156,18 +157,19 @@ scanning**. Full recipes for GitHub Actions and any other CI live in
 
 ## Commands
 
-| Command                             | Description                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------- |
-| `Devloom: Project Overview`         | Render the last analysis as a Markdown preview (runs the doctor first if needed). |
-| `Devloom: Analyze Workspace`        | Full read-only analysis with progress and cancellation.                           |
-| `Devloom: Open Finding`             | Jump to a finding at its `file:line`.                                             |
-| `Devloom: Copy Fix`                 | Copy the selected finding's fix to the clipboard.                                 |
-| `Devloom: Preview Fix Diff`         | Open the native diff editor for a finding's fix (copy-only, never applied).       |
-| `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                          |
-| `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                      |
-| `Devloom: Export Report (SARIF)`    | Save the report as SARIF 2.1.0 for Code Scanning and other CI consumers.          |
-| `Devloom: Configure AI Assistant`   | Store or remove your OpenAI API key (BYOK).                                       |
-| `Devloom: Explain Finding with AI`  | Ask the optional assistant to explain a finding.                                  |
+| Command                             | Description                                                                              |
+| ----------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Devloom: Project Overview`         | Render the last analysis as a Markdown preview (runs the doctor first if needed).        |
+| `Devloom: Analyze Workspace`        | Full read-only analysis with progress and cancellation.                                  |
+| `Devloom: Open Finding`             | Jump to a finding at its `file:line`.                                                    |
+| `Devloom: Copy Fix`                 | Copy the selected finding's fix to the clipboard.                                        |
+| `Devloom: Preview Fix Diff`         | Open the native diff editor for a finding's fix (copy-only, never applied).              |
+| `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                                 |
+| `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                             |
+| `Devloom: Export Report (SARIF)`    | Save the report as SARIF 2.1.0 for Code Scanning and other CI consumers.                 |
+| `Devloom: Export Report (HTML)`     | Save the report as one self-contained HTML dashboard — no JS, no assets, opens anywhere. |
+| `Devloom: Configure AI Assistant`   | Store or remove your OpenAI API key (BYOK).                                              |
+| `Devloom: Explain Finding with AI`  | Ask the optional assistant to explain a finding.                                         |
 
 ## Settings
 
@@ -275,7 +277,7 @@ src/
     doctor/           check engine + checks/ (deps, env, django, compose,
                       tsconfig, monorepo, vcs, repo) + gitignore matcher
                       and health scoring
-    report/           overview, JSON, Markdown and SARIF report builders
+    report/           overview, JSON, Markdown, SARIF and HTML report builders
     ai/               optional BYOK provider layer
   vscode/             VS Code glue: commands, tree, documents, status bar
   cli/                headless CLI entry (bin.ts -> dist/cli.js)
@@ -313,6 +315,7 @@ refuses to gate on. The full story lives in
 
 - 0.6 ✅ — quick-fix diff previews (shipped: copy-only, never auto-applied)
 - 0.7 ✅ — multi-root workspaces: one verdict for every folder (shipped)
+- 0.8 ✅ — the report you can share: one self-contained HTML dashboard (shipped)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog

@@ -13,7 +13,8 @@ DEVLOOM فضای کاری شما را اسکن می‌کند، استک شما �
 سلامت monorepo و سلامت مخزن اجرا می‌کند و راه‌حل‌هایی پیشنهاد می‌دهد که
 خودتان کپی می‌کنید. هیچ‌وقت فایلی را ویرایش نمی‌کند، هیچ‌وقت دستوری را اجرا
 نمی‌کند و هیچ‌جا خبری نمی‌فرستد. در VS Code کار می‌کند، در ترمینال، و در CI —
-با خروجی SARIF برای GitHub Code Scanning.
+با خروجی SARIF برای GitHub Code Scanning و یک داشبورد HTML تکی‌فایل برای
+به‌اشتراک‌گذاری.
 
 [![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
@@ -53,7 +54,8 @@ DEVLOOM در پنل مخصوص خودش در نوار Activity زندگی می�
 راه‌حل به‌صورت کد، هاور کنید، و از اکشن‌های درون‌خطی برای **کپی راه‌حل** یا
 پرسیدن از دستیار اختیاری **هوش مصنوعی** استفاده کنید. دستور
 **Devloom: Project Overview** یک گزارش Markdown زنده در پنل پیش‌نمایش
-می‌سازد؛ نتیجه‌ها به JSON یا Markdown برای تیم‌تان خروجی می‌گیرند.
+می‌سازد؛ نتیجه‌ها به JSON، Markdown، SARIF یا یک داشبورد HTML تکی‌فایل
+برای تیم‌تان خروجی می‌گیرند.
 
 یافته‌های پنل Problems هم **quick fix** دارند: لامپ کنار تشخیص،
 **Copy fix** (کپی کد به کلیپ‌بورد) و برای یافته‌هایی که فایل را تغییر می‌دهند،
@@ -164,6 +166,7 @@ node dist/cli.js analyze . --fail-on warning                 # کد خروج ۱ 
 | `Devloom: Export Report (JSON)`     | ذخیرهٔ گزارش به‌صورت JSON.                                                                     |
 | `Devloom: Export Report (Markdown)` | ذخیرهٔ گزارش به‌صورت Markdown.                                                                 |
 | `Devloom: Export Report (SARIF)`    | ذخیرهٔ گزارش به‌صورت SARIF 2.1.0 برای Code Scanning و سایر مصرف‌کننده‌های CI.                  |
+| `Devloom: Export Report (HTML)`     | ذخیرهٔ گزارش به‌صورت یک داشبورد HTML تکی‌فایل — بدون JS و بدون فایل خارجی، همه‌جا باز می‌شود.  |
 | `Devloom: Configure AI Assistant`   | ذخیره یا حذف کلید OpenAI شما (BYOK).                                                          |
 | `Devloom: Explain Finding with AI`  | توضیح یک یافته توسط دستیار اختیاری.                                                           |
 
@@ -260,7 +263,7 @@ src/
     doctor/           موتور چک + checks/ (deps، env، django، compose،
                       tsconfig، monorepo، vcs، repo) + تطبیق‌دهندهٔ
                       gitignore و امتیازدهی سلامت
-    report/           سازنده‌های گزارش overview، JSON، Markdown و SARIF
+    report/           سازنده‌های گزارش overview، JSON، Markdown، SARIF و HTML
     ai/               لایهٔ اختیاری BYOK
   vscode/             چسب VS Code: دستورها، tree، documents، نوار وضعیت
   cli/                CLI بدون ادیتور (bin → dist/cli.js)
@@ -298,6 +301,7 @@ DEVLOOM عمداً روی هیچ کارتی قفل نمی‌شود. جزئیات
 
 - 0.6 ✅ — پیش‌نمایش diff برای راه‌حل‌ها (منتشر شد: فقط کپی، هرگز خودکار اعمال‌نشدنی)
 - 0.7 ✅ — فضاهای کاری چندریشه‌ای: یک حکم برای هر پوشه (منتشر شد)
+- 0.8 ✅ — گزارشی که می‌شود به اشتراک گذاشت: یک داشبورد HTML تکی‌فایل (منتشر شد)
 - بعداً — رابط چندزبانه، فضاهای کاری ریموت و container ها (خارج از محدودهٔ 0.x)
 
 ## تغییرات
