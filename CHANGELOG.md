@@ -4,6 +4,67 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] — The Doctor's Full Sweep — 2026-12-04
+
+Twelve new checks join the doctor across six rounds — secrets, supply chain,
+Node package integrity, containers, CI and README hygiene. The check count
+grows from 39 to 51, and every new finding ships a copy-only fix, exactly
+like the rest of DEVLOOM. Nothing is ever written to the workspace.
+
+### Added
+
+- **`security.credential-file-tracked` (error)**: private key material in the
+  workspace — `id_rsa`/`id_dsa`/`id_ecdsa`/`id_ed25519`, `.p12`/`.pfx`/
+  `.keystore`/`.jks`, `.htpasswd`, `.git-credentials` — is flagged by name
+  alone. Ambiguous `.pem`/`.key` files are content-verified against a
+  `BEGIN ... PRIVATE KEY` header in trusted workspaces and reported as
+  unverified warnings in untrusted ones; public certificates stay silent.
+  The fix names the rotate-then-remove steps; key contents never reach a
+  finding.
+- **`security.npmrc-auth-token` (error)**: a literal `_authToken` or
+  `_password` in any `.npmrc`. The finding never echoes the token value;
+  the fix switches to the `${NPM_TOKEN}` environment variable.
+- **`deps.requirements-unpinned` (warning)**: requirements.txt entries
+  without a version constraint float with every install, so CI stops
+  reproducing the environment you tested locally. The fix is a
+  `python -m pip freeze` one-liner. Options, editables, comments, markers
+  and direct URLs are respected.
+- **`deps.non-registry-deps` (info)**: git refs, tarball URLs and moving
+  dist-tags (`latest`, `next`) in package.json — lockfiles cannot pin them,
+  so installs stop being reproducible. The `workspace:` protocol stays
+  silent by design.
+- **`node.entry-missing` (warning)**: `main`, `bin`, `exports` and `types`
+  targets in package.json that do not exist on disk, reported with the
+  manifest line. Extension-less paths resolve through the usual Node
+  candidates; wildcard exports are skipped.
+- **`vcs.lockfile-ignored` (warning)**: a lockfile covered by .gitignore —
+  the reproducibility contract does not belong on the ignore list. The fix
+  preview shows the corrected .gitignore with the offending rule removed.
+- **`container.latest-tag` (warning)**: Dockerfile `FROM` without a tag or
+  with `:latest`, listed per line. Digest pins and `scratch` are respected,
+  and a registry port is never mistaken for a tag.
+- **`container.env-secret` (warning)**: `ENV KEY=value` (and the legacy
+  two-token form) with secret-looking key names — image configuration keeps
+  ENV values forever, visible to everyone who can pull the image. Values
+  never reach the finding.
+- **`container.add-url` (info)**: remote `ADD` downloads — no layer cache,
+  no checksum verification — with a `RUN curl` recipe as the fix.
+- **`ci.secrets-in-workflow` (warning)**: literal values in workflow `env`
+  blocks (workflow, job or step level) that look like credentials.
+  `${{ secrets.* }}` references, numbers and cache keys stay silent, and
+  the value itself never reaches the finding.
+- **`ci.cache-hint` (hint)**: workflows that install dependencies with no
+  `cache:` on the setup action and no `actions/cache` step get the
+  one-line cache recipe, in the npm/pnpm/yarn/pip flavor that fits.
+- **`repo.readme-stub` (info)**: a README under 200 meaningful characters,
+  with a section recipe as the fix.
+
+### Fixed
+
+- The GitHub Actions starters (and the docs/ci.md sample) emitted invalid
+  YAML — `branches: ain]` instead of `branches: [main]`. A regression test
+  now pins the starter output.
+
 ## [0.9.0] — The Doctor Adds New Rounds — 2026-12-04
 
 Three more checks join the doctor, each shipping a fix the user can act on
