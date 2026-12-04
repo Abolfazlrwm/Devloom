@@ -113,6 +113,7 @@ const handlers: Record<CommandId, HandlerFactory> = {
     exportReport(services.analyzer, 'markdown'),
   'devloom.exportReportSarif': (_context, services) => () =>
     exportReport(services.analyzer, 'sarif'),
+  'devloom.exportReportHtml': (_context, services) => () => exportReport(services.analyzer, 'html'),
   'devloom.aiConfigure': (_context, services) => () => configureApiKey(services),
   'devloom.aiExplainFinding': (_context, services) => async (arg) => {
     const finding = asFinding(arg);

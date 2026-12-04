@@ -2,6 +2,7 @@ import { basename, resolve } from 'node:path';
 import { existsSync, writeFile } from 'node:fs';
 import { promisify } from 'node:util';
 import { analyzeWorkspace } from '../core/analyzer/analyze';
+import { buildHtmlReport } from '../core/report/html';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
 import { buildOverviewMarkdown } from '../core/report/overview';
@@ -25,10 +26,10 @@ import { NodeFileReader } from './nodeFileReader';
  * threshold, 2 = usage error or crash.
  */
 
-export type ReportFormat = 'markdown' | 'json' | 'sarif' | 'overview';
+export type ReportFormat = 'markdown' | 'json' | 'sarif' | 'overview' | 'html';
 export type FailOn = Severity | 'none';
 
-const FORMATS: readonly ReportFormat[] = ['markdown', 'json', 'sarif', 'overview'];
+const FORMATS: readonly ReportFormat[] = ['markdown', 'json', 'sarif', 'overview', 'html'];
 const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info', 'hint'];
 
 export interface CliOptions {
@@ -140,7 +141,7 @@ function usage(): string {
     '  node dist/cli.js analyze [path] [options]',
     '',
     'Options:',
-    '  --format, -f <markdown|json|sarif|overview>   Report format (default: markdown)',
+    '  --format, -f <markdown|json|sarif|overview|html>   Report format (default: markdown)',
     '  --output, -o <file>                           Write the report to a file instead of stdout',
     '  --fail-on <error|warning|info|hint|none>      Exit 1 when findings at/above this severity exist (default: error)',
     '  --max-files <n>                               Override the scan file limit',
@@ -169,6 +170,8 @@ function render(result: AnalysisResult, format: ReportFormat): RenderedReport {
     }
     case 'overview':
       return { text: buildOverviewMarkdown(result), extension: 'md' };
+    case 'html':
+      return { text: buildHtmlReport(result), extension: 'html' };
     case 'markdown':
     default:
       return { text: buildMarkdownReport(result), extension: 'md' };

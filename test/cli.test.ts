@@ -152,6 +152,29 @@ describe('main', () => {
     expect(report.summary.total).toBeGreaterThan(0);
   }, 30000);
 
+  it('writes a self-contained HTML dashboard with --format html', async () => {
+    const target = join(tmpdir(), 'devloom-cli-test-report.html');
+    const code = await main([
+      'analyze',
+      'test/fixtures/django-basic',
+      '--format',
+      'html',
+      '-o',
+      target,
+    ]);
+    expect(code).toBe(1);
+    expect(stderr).toContain('finding(s)');
+
+    const { readFileSync } = await import('node:fs');
+    const report = readFileSync(target, 'utf8');
+    expect(report.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(report).toContain('Workspace Doctor Report');
+    expect(report).toContain('django-basic');
+    expect(report).not.toContain('<script');
+    // The generated dashboard must not leak the fixture's secret values.
+    expect(report).not.toContain('fixture-placeholder');
+  }, 30000);
+
   it('exits 0 with --fail-on none even with findings', async () => {
     const code = await main(['analyze', 'test/fixtures/django-basic', '--fail-on', 'none']);
     expect(code).toBe(0);

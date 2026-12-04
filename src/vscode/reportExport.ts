@@ -1,21 +1,24 @@
 import * as vscode from 'vscode';
 import type { AnalyzerService } from './analyzerService';
+import { buildHtmlReport } from '../core/report/html';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
 import { buildSarifReportForResults } from '../core/report/sarif';
 
 /** Supported report export formats. */
-export type ExportFormat = 'json' | 'markdown' | 'sarif';
+export type ExportFormat = 'json' | 'markdown' | 'sarif' | 'html';
 
 const EXPORT_META: Record<ExportFormat, { extension: string; filterLabel: string }> = {
   json: { extension: 'json', filterLabel: 'DEVLOOM report (JSON)' },
   markdown: { extension: 'md', filterLabel: 'DEVLOOM report (Markdown)' },
   sarif: { extension: 'sarif', filterLabel: 'DEVLOOM report (SARIF 2.1.0)' },
+  html: { extension: 'html', filterLabel: 'DEVLOOM report (HTML)' },
 };
 
 /**
- * Exports the latest analysis result as a JSON, Markdown or SARIF file.
- * The user picks the destination through the native save dialog.
+ * Exports the latest analysis result as a JSON, Markdown, SARIF or
+ * self-contained HTML file. The user picks the destination through the
+ * native save dialog.
  */
 export async function exportReport(analyzer: AnalyzerService, format: ExportFormat): Promise<void> {
   const result = analyzer.result;
@@ -39,6 +42,8 @@ export async function exportReport(analyzer: AnalyzerService, format: ExportForm
     const built = buildSarifReportForResults(perFolder.length > 0 ? perFolder : [result]);
     content = built.sarif;
     unplaced = built.unplaced;
+  } else if (format === 'html') {
+    content = buildHtmlReport(result);
   } else {
     content = buildMarkdownReport(result);
   }

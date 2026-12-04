@@ -23,6 +23,7 @@ export const COMMAND_SPECS = [
   { id: 'devloom.exportReportJson', title: 'Devloom: Export Report (JSON)' },
   { id: 'devloom.exportReportMarkdown', title: 'Devloom: Export Report (Markdown)' },
   { id: 'devloom.exportReportSarif', title: 'Devloom: Export Report (SARIF)' },
+  { id: 'devloom.exportReportHtml', title: 'Devloom: Export Report (HTML)' },
   { id: 'devloom.aiConfigure', title: 'Devloom: Configure AI Assistant' },
   { id: 'devloom.aiExplainFinding', title: 'Devloom: Explain Finding with AI' },
 ] as const satisfies readonly CommandSpec[];

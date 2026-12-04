@@ -65,6 +65,7 @@
     "onCommand:devloom.exportReportJson",
     "onCommand:devloom.exportReportMarkdown",
     "onCommand:devloom.exportReportSarif",
+    "onCommand:devloom.exportReportHtml",
     "onCommand:devloom.aiConfigure",
     "onCommand:devloom.aiExplainFinding"
   ],
@@ -137,13 +138,14 @@
           {
             "id": "reports",
             "title": "Export the report",
-            "description": "Share results as JSON or Markdown.",
+            "description": "Share results as JSON, Markdown, SARIF or a single-file HTML dashboard.",
             "media": {
               "markdown": "walkthroughs/reports.md"
             },
             "completionEvents": [
               "onCommand:devloom.exportReportJson",
-              "onCommand:devloom.exportReportMarkdown"
+              "onCommand:devloom.exportReportMarkdown",
+              "onCommand:devloom.exportReportHtml"
             ]
           }
         ]
@@ -201,6 +203,13 @@
         "enablement": "devloom.hasResult"
       },
       {
+        "command": "devloom.exportReportHtml",
+        "title": "Devloom: Export Report (HTML)",
+        "category": "Devloom",
+        "icon": "$(globe)",
+        "enablement": "devloom.hasResult"
+      },
+      {
         "command": "devloom.aiConfigure",
         "title": "Devloom: Configure AI Assistant",
         "category": "Devloom",
@@ -244,6 +253,11 @@
           "command": "devloom.exportReportMarkdown",
           "when": "view == devloom.overview && devloom.hasResult",
           "group": "1_report@2"
+        },
+        {
+          "command": "devloom.exportReportHtml",
+          "when": "view == devloom.overview && devloom.hasResult",
+          "group": "1_report@3"
         },
         {
           "command": "devloom.aiConfigure",
