@@ -64,7 +64,7 @@ describe('buildSarifReport', () => {
       version: DEVLOOM_VERSION,
       informationUri: 'https://github.com/Abolfazlrwm/Devloom',
     });
-    expect(run.columnKind).toBe('utf-16CodeUnits');
+    expect(run.columnKind).toBe('utf16CodeUnits');
   });
 
   it('maps severities to SARIF levels (info and hint become note)', () => {

@@ -107,7 +107,7 @@ export function buildSarifReport(result: AnalysisResult): {
           },
         },
         results: placeable.map(buildResult),
-        columnKind: 'utf-16CodeUnits',
+        columnKind: 'utf16CodeUnits',
       },
     ],
   };
