@@ -1,14 +1,14 @@
 name: Publish to Open VSX
 
-# Publishes the extension to open-vsx.org — the vendor-neutral open-source
-# registry used by VSCodium, Gitpod, Theia and Windsurf. Requires the
-# OVSX_PAT repository secret: an access token from https://open-vsx.org,
-# where sign-in is a free Eclipse Foundation account (email only, no card,
-# no regional payment verification).
+# Optionally publishes the extension to open-vsx.org — the vendor-neutral
+# open-source registry used by VSCodium, Gitpod, Theia and Windsurf. This
+# channel is deliberately cardless and optional: without the OVSX_PAT
+# repository secret the workflow skips cleanly with a warning and the GitHub
+# Release still ships the VSIX, so CI never turns red over a registry.
 #
-# One-time setup for the maintainer:
+# Optional one-time setup for the maintainer:
 #   1. https://open-vsx.org → "Sign in to Open VSX" (Eclipse Foundation
-#      account; create one for free if asked).
+#      account; create one for free with an email — no card, no payment).
 #   2. User menu → Settings → Access Tokens → Create Token
 #      (description e.g. "devloom publish").
 #   3. Repo settings → Secrets and variables → Actions → New repository
@@ -32,15 +32,21 @@ jobs:
     outputs:
       ready: ${{ steps.check.outputs.ready }}
     steps:
-      - name: Explain the missing secret instead of failing cryptically
+      - name: Skip quietly while the optional token is not configured
         id: check
         run: |
           if [ -z "${{ secrets.OVSX_PAT }}" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::error::The OVSX_PAT repository secret is missing."
-            echo "::error::Create a free account at https://open-vsx.org (no card required),"
-            echo "::error::generate an access token and add it as the OVSX_PAT secret"
-            echo "::error::in repository settings. See docs/publishing.md for the walkthrough."
+            echo "::warning::OVSX_PAT is not configured — skipping Open VSX (the GitHub Release still ships the VSIX)."
+            {
+              echo "### Open VSX publish skipped"
+              echo ""
+              echo "The optional \`OVSX_PAT\` secret is not set, so this release ships"
+              echo "through GitHub Releases only. To also list the extension on"
+              echo "open-vsx.org — a free account, no card required — create an access"
+              echo "token, store it as \`OVSX_PAT\`, and re-run this workflow."
+              echo "Walkthrough: docs/publishing.md."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi

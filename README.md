@@ -236,7 +236,7 @@ pnpm format:check # prettier
 pnpm typecheck    # tsc --noEmit, strict mode
 pnpm test         # vitest core suite (fixtures + architecture tests)
 pnpm build        # esbuild bundle to dist/extension.js
-pnpm vsix         # package a marketplace-ready .vsix
+pnpm vsix         # package a release-ready .vsix
 pnpm test:vsix    # run the packaged VSIX inside a real VS Code (see below)
 ```
 
@@ -289,12 +289,16 @@ the VSIX and publishes a GitHub Release with the artifact attached
 (`.github/workflows/release.yml`). Conventional Commits only; history on
 `main` is never rewritten.
 
-### Marketplace
+### Registries
 
-Publishing to the Visual Studio Marketplace needs a one-time Azure DevOps
-PAT stored as the `VSCE_PAT` secret; after that the **Publish to
-Marketplace** workflow (or `pnpm vsce publish`) uploads the release with
-one click. The exact walkthrough lives in
+GitHub Releases are the primary channel — every `v*` tag publishes a
+downloadable VSIX automatically, no credentials involved. Open VSX (used
+by VSCodium, Gitpod, Windsurf and Theia) is one free, cardless token away:
+create an access token at [open-vsx.org](https://open-vsx.org), store it as
+the `OVSX_PAT` secret, and the publish workflow uploads every future
+release. The Visual Studio Marketplace is intentionally out of the
+pipeline — its sign-up requires regional payment verification that DEVLOOM
+refuses to gate on. The full story lives in
 [docs/publishing.md](docs/publishing.md).
 
 ## Roadmap

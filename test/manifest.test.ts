@@ -22,7 +22,7 @@ describe('package manifest', () => {
     });
   });
 
-  it('presents marketplace badges, banner and links', () => {
+  it('presents gallery banner, badges and links', () => {
     expect(pkg.homepage).toBe('https://github.com/Abolfazlrwm/Devloom#readme');
     expect(pkg.bugs).toMatchObject({ url: 'https://github.com/Abolfazlrwm/Devloom/issues' });
     expect(pkg.galleryBanner).toMatchObject({ color: '#0f172a', theme: 'dark' });
