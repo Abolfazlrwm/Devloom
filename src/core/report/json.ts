@@ -1,4 +1,4 @@
-import type { AnalysisResult, Severity } from '../types';
+import type { AnalysisResult, FixPreview, Severity } from '../types';
 import { computeHealthScore } from '../doctor/score';
 import { DEVLOOM_VERSION } from './meta';
 
@@ -46,7 +46,7 @@ interface JsonReport {
     detail?: string;
     file?: string;
     line?: number;
-    fix?: { description: string; text?: string };
+    fix?: { description: string; text?: string; preview?: FixPreview };
   }>;
   checks: Array<{ id: string; findings: number; durationMs: number; error?: string }>;
 }

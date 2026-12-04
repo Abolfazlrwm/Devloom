@@ -1,5 +1,6 @@
 import type { AnalysisResult, Finding, Severity } from '../types';
 import { computeHealthScore } from '../doctor/score';
+import { diffLines } from './diff';
 import { DEVLOOM_VERSION } from './meta';
 
 const SEVERITY_LABEL: Record<Severity, string> = {
@@ -102,6 +103,24 @@ export function buildMarkdownReport(result: AnalysisResult): string {
       lines.push(`- **Suggested fix:** ${finding.fix.description}`);
       if (finding.fix.text !== undefined) {
         lines.push('', '    ' + codeBlock(finding.fix.text).trim());
+      }
+      if (finding.fix.preview !== undefined) {
+        const diff = diffLines(finding.fix.preview.before, finding.fix.preview.after, {
+          label: finding.fix.preview.file,
+        });
+        if (diff.changed) {
+          lines.push(
+            '',
+            `    **Copy-only preview of \`${finding.fix.preview.file}\`** — DEVLOOM shows the change, it never applies it:`,
+            '',
+            '    ```diff',
+            ...diff.text
+              .replace(/\n$/, '')
+              .split('\n')
+              .map((line) => `    ${line}`),
+            '    ```',
+          );
+        }
       }
     }
     lines.push('');

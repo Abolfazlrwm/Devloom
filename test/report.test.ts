@@ -5,6 +5,7 @@ import { buildJsonReport } from '../src/core/report/json';
 import { buildMarkdownReport } from '../src/core/report/markdown';
 import { DEVLOOM_VERSION } from '../src/core/report/meta';
 import { loadFixture } from './helpers/fixtures';
+import { FakeFs } from './helpers/fakeFs';
 
 async function analyzeFixture(name: string, root: string) {
   return analyzeWorkspace({ root, workspaceName: name, trusted: true, fs: loadFixture(name) });
@@ -80,5 +81,37 @@ describe('Markdown report', () => {
     });
     const text = buildMarkdownReport(result);
     expect(text).toContain('No findings — the workspace looks healthy.');
+  });
+});
+
+describe('copy-only fix previews in reports', () => {
+  async function analyzeNoGitignore() {
+    const fs = new FakeFs()
+      .addFile('package.json', JSON.stringify({ name: 'demo', private: true }))
+      .addFile('src/index.js', 'const x = 1;\n');
+    return analyzeWorkspace({ root: '/w/demo', workspaceName: 'demo', trusted: true, fs });
+  }
+
+  it('passes the fix preview through the JSON report untouched', async () => {
+    const result = await analyzeNoGitignore();
+    const finding = result.findings.find((f) => f.id === 'vcs.gitignore-missing');
+    expect(finding?.fix?.preview).toMatchObject({ file: '.gitignore', before: '' });
+
+    const report = JSON.parse(buildJsonReport(result)) as {
+      findings: Array<{ id: string; fix?: { preview?: { file: string; before: string } } }>;
+    };
+    const reported = report.findings.find((f) => f.id === 'vcs.gitignore-missing');
+    expect(reported?.fix?.preview).toEqual(finding?.fix?.preview);
+  });
+
+  it('renders a copy-only diff block in the Markdown report', async () => {
+    const result = await analyzeNoGitignore();
+    const text = buildMarkdownReport(result);
+
+    expect(text).toContain('```diff');
+    expect(text).toContain('--- a/.gitignore');
+    expect(text).toContain('+++ b/.gitignore');
+    expect(text).toContain('+node_modules/');
+    expect(text).toContain('Copy-only preview of `.gitignore`');
   });
 });
