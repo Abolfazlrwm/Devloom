@@ -1,0 +1,42 @@
+name: Feature request
+description: A new check, a better fix, or a smarter doctor.
+labels: ['enhancement']
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of improvement?
+      options:
+        - New doctor check (a problem DEVLOOM should detect)
+        - Better finding (clearer title, detail, or fix for an existing check)
+        - New report format or integration
+        - UX / performance
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What workspace setup causes pain today? What does the doctor miss or get wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: |
+        For a new check, name the files it would read (DEVLOOM is read-only)
+        and the finding id/severity you would expect, e.g.
+        `python.pip-pin-versions`, warning.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints acknowledgment
+      options:
+        - label: The idea keeps DEVLOOM read-only (no file edits, no shell execution)
+          required: true
+        - label: The idea adds no runtime dependencies (zero-dependency contract)
+          required: true

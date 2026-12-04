@@ -4,12 +4,14 @@
 
 # DEVLOOM — Workspace Doctor
 
-**Read-only diagnostics for your project — with copyable fixes.**
+**Read-only diagnostics for your project — with copyable fixes.** · [فارسی](README.fa.md)
 
 DEVLOOM scans your workspace, detects your stack, runs doctor checks for
 dependencies, environment hygiene, Django, TypeScript, Docker Compose,
 monorepo and repository health, and prescribes fixes you copy yourself. It
 never edits a file, never runs a shell command, and phones nobody home.
+Works in VS Code, in your terminal, and in CI — with SARIF output for
+GitHub Code Scanning.
 
 [![CI](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml/badge.svg)](https://github.com/Abolfazlrwm/Devloom/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
@@ -17,7 +19,7 @@ never edits a file, never runs a shell command, and phones nobody home.
 [![VS Code engine](https://img.shields.io/badge/VS_Code-1.85%2B-007ACC.svg)](https://code.visualstudio.com/)
 [![Runtime deps](https://img.shields.io/badge/runtime_deps-0-10b981.svg)](package.json)
 
-[Install](#install) · [What it checks](#what-it-checks) · [Commands](#commands) · [Security model](#security-model) · [Development](#development)
+[Install](#install) · [What it checks](#what-it-checks) · [Run in CI](#run-in-ci) · [Commands](#commands) · [Security model](#security-model) · [Development](#development)
 
 </div>
 
@@ -120,6 +122,23 @@ code --install-extension devloom-*.vsix
 
 Requires VS Code 1.85+.
 
+## Run in CI
+
+The extension ships a dependency-free headless CLI built from the same
+core — the identical doctor, no editor required:
+
+```bash
+node dist/cli.js analyze . --format markdown                 # human report
+node dist/cli.js analyze . --format sarif -o devloom.sarif   # for Code Scanning
+node dist/cli.js analyze . --fail-on warning                 # exit 1 on warnings+
+```
+
+Upload the SARIF file with `github/codeql-action/upload-sarif@v3` and every
+finding becomes a code-scanning alert, rule = finding id. This repository
+runs the scan on itself — see the DEVLOOM tool under **Security → Code
+scanning**. Full recipes for GitHub Actions and any other CI live in
+[docs/ci.md](docs/ci.md).
+
 ## Commands
 
 | Command                             | Description                                                                       |
@@ -130,6 +149,7 @@ Requires VS Code 1.85+.
 | `Devloom: Copy Fix`                 | Copy the selected finding's fix to the clipboard.                                 |
 | `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                          |
 | `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                      |
+| `Devloom: Export Report (SARIF)`    | Save the report as SARIF 2.1.0 for Code Scanning and other CI consumers.          |
 | `Devloom: Configure AI Assistant`   | Store or remove your OpenAI API key (BYOK).                                       |
 | `Devloom: Explain Finding with AI`  | Ask the optional assistant to explain a finding.                                  |
 
@@ -211,7 +231,7 @@ pnpm vsix         # package a marketplace-ready .vsix
 pnpm test:vsix    # run the packaged VSIX inside a real VS Code (see below)
 ```
 
-Debug with the **Run Extension** launch configuration (F5). The core suite
+Debug with the **Run Extension** launch configuration (F5). CI recipes live in [docs/ci.md](docs/ci.md). The core suite
 runs against an in-memory filesystem, so it behaves identically on Linux and
 Windows CI.
 
@@ -238,9 +258,10 @@ src/
     doctor/           check engine + checks/ (deps, env, django, compose,
                       tsconfig, monorepo, vcs, repo) + gitignore matcher
                       and health scoring
-    report/           overview, JSON and Markdown report builders
+    report/           overview, JSON, Markdown and SARIF report builders
     ai/               optional BYOK provider layer
   vscode/             VS Code glue: commands, tree, documents, status bar
+  cli/                headless CLI entry (bin.ts -> dist/cli.js)
 media/                icon + activity bar artwork (reproducible via scripts/)
 walkthroughs/         welcome walkthrough step markdown
 test/
@@ -269,7 +290,7 @@ one click. The exact walkthrough lives in
 
 ## Roadmap
 
-- 0.5 — quick-fix diff previews (still copy-only, never auto-applied)
+- 0.6 — quick-fix diff previews (still copy-only, never auto-applied)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog

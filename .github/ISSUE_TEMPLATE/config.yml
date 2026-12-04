@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/Abolfazlrwm/Devloom#readme
+    about: Checks table, configuration guide, security model.
+  - name: Running DEVLOOM in CI
+    url: https://github.com/Abolfazlrwm/Devloom/blob/main/docs/ci.md
+    about: Headless CLI usage, GitHub Actions recipes, SARIF uploads.
+  - name: Publishing guide
+    url: https://github.com/Abolfazlrwm/Devloom/blob/main/docs/publishing.md
+    about: Open VSX and Marketplace setup for maintainers.

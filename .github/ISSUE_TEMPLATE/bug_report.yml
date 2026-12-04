@@ -1,0 +1,62 @@
+name: Bug report
+description: The doctor gave a wrong verdict, crashed, or misbehaved.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! DEVLOOM is read-only by contract — if it ever
+        modified a file or executed a command, that is a **critical** bug and
+        please say so in the title.
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Where did this happen?
+      options:
+        - VS Code extension
+        - Headless CLI (node dist/cli.js)
+        - CI (GitHub Actions / SARIF)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DEVLOOM version
+      placeholder: '0.5.0 (Extensions view, or node dist/cli.js --version)'
+    validations:
+      required: true
+  - type: input
+    id: vscode
+    attributes:
+      label: VS Code / editor version
+      placeholder: 'Help → About (e.g. 1.96.0), or n/a for CLI'
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Expected vs. actual. Include the finding ids (e.g. `env.gitignore-env`) when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest folder + steps that produce it. Replace real secrets with placeholders — never paste actual values.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: Developer Tools console output, CLI stderr, or exported JSON report.

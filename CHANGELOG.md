@@ -4,6 +4,50 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] — The Doctor Goes Everywhere — 2026-12-04
+
+DEVLOOM leaves the editor: the same read-only core now ships as a
+dependency-free headless CLI with SARIF export, so any CI can run the
+doctor and any Security tab can display its verdict. DEVLOOM's own
+repository runs the scan on itself and publishes the result to GitHub
+Code Scanning.
+
+### Added
+
+- **Headless CLI** (`dist/cli.js`, built from `src/core` — the identical
+  engine the extension runs): `node dist/cli.js analyze [path]` with
+  `--format markdown|json|sarif|overview`, `--output`, `--fail-on
+error|warning|info|hint|none` (CI-friendly exit codes: 0 clean, 1
+  findings at/above threshold, 2 usage error), `--max-files`,
+  `--max-read-chars`, `--help`, `--version`. Human summary on stderr,
+  report on stdout or `--output`. Honors `.devloomrc.json` like the
+  editor. Zero runtime dependencies.
+- **SARIF 2.1.0 export** (`core/report/sarif.ts`): `tool.driver` DEVLOOM,
+  one rule per finding id with category metadata, findings with a file
+  become results with a physical location, severities mapped (info/hint →
+  `note`). Workspace-level findings without a file path are omitted —
+  GitHub requires a location per result — and both the CLI and the export
+  command print exactly how many were omitted. Uploadable to GitHub Code
+  Scanning, Azure DevOps, SonarQube.
+- **`Devloom: Export Report (SARIF)`** command alongside JSON and
+  Markdown, with the same save dialog flow and an explicit note when
+  fileless findings were omitted.
+- **Self-scan workflow** (`.github/workflows/devloom-scan.yml`): the
+  doctor analyzes this repository on every push to `main` and on a weekly
+  schedule, uploads SARIF to Code Scanning (`category: devloom`) and
+  attaches the overview to the run summary. The repo itself scores 100/100
+  A+ — its intentionally dirty test fixtures are excluded through a
+  committed `.devloomrc.json`, dogfooding the 0.4.0 configuration feature.
+- **Community templates**: structured issue forms (bug, feature with
+  read-only/zero-dependency constraint checkboxes), a PR template with
+  the architecture and security invariants as a checklist, and issue
+  routing links.
+- **CI guide** (`docs/ci.md`): copy-paste GitHub Actions recipes — report
+  and fail-on-threshold, SARIF upload to Code Scanning, generic Node
+  pipeline — plus full CLI reference.
+- **Persian README** (`README.fa.md`): a complete, professional Persian
+  translation with language switchers on both documents.
+
 ## [0.4.0] — The Living Doctor — 2026-11-30
 
 DEVLOOM stops being a one-shot report: findings now live in the native
