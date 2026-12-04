@@ -1,4 +1,5 @@
 import { gitignoreCoversEnv, parseEnvKeyNames } from '../envKeys';
+import { appendIgnoreBlock, appendEnvKeys } from '../ignoreFix';
 import { readTextFile } from '../../fs/read';
 import type { Check, Finding, ProjectContext } from '../../types';
 
@@ -36,6 +37,15 @@ export const environmentChecks: readonly Check[] = [
           text: missingGitignore
             ? 'Create .gitignore containing:\n.env'
             : 'Add to .gitignore:\n.env',
+          preview: {
+            file: '.gitignore',
+            before: gitignore ?? '',
+            after:
+              gitignore === undefined
+                ? '.env\n'
+                : appendIgnoreBlock(gitignore, 'DEVLOOM: keep .env out of git', '.env\n'),
+            language: 'ignore',
+          },
         },
       };
       return [finding];
@@ -61,6 +71,16 @@ export const environmentChecks: readonly Check[] = [
         fix: {
           description: 'Create .env.example listing the variable names (no values).',
           ...(template === '' ? {} : { text: template }),
+          ...(template === ''
+            ? {}
+            : {
+                preview: {
+                  file: '.env.example',
+                  before: '',
+                  after: template,
+                  language: 'ini',
+                },
+              }),
         },
       };
       return [finding];
@@ -100,6 +120,16 @@ export const environmentChecks: readonly Check[] = [
           description: 'Align .env.example with the current variable names.',
           ...(missingInExample.length > 0
             ? { text: `${missingInExample.map((k) => `${k}=`).join('\n')}\n` }
+            : {}),
+          ...(missingInExample.length > 0
+            ? {
+                preview: {
+                  file: '.env.example',
+                  before: exampleContent,
+                  after: appendEnvKeys(exampleContent, missingInExample),
+                  language: 'ini',
+                },
+              }
             : {}),
         },
       };

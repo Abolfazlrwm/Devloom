@@ -148,3 +148,56 @@ describe('vcs.os-junk-tracked', () => {
     expect(await runCheck('vcs.os-junk-tracked', ctx, new FakeFs())).toEqual([]);
   });
 });
+
+describe('copy-only fix previews', () => {
+  it('previews a full .gitignore creation for missing ignore files', async () => {
+    const ctx = makeCtx(['package.json', 'src/index.js'], { languages: [LANGS.js] });
+    const findings = await runCheck('vcs.gitignore-missing', ctx, new FakeFs());
+    const preview = findings[0].fix?.preview;
+    expect(preview).toMatchObject({ file: '.gitignore', before: '', language: 'ignore' });
+    expect(preview?.after).toContain('node_modules/');
+    expect(preview?.after.endsWith('\n')).toBe(true);
+  });
+
+  it('previews an env-ignore append on top of the existing .gitignore', async () => {
+    const ctx = makeCtx(['.gitignore', '.env.local']);
+    const fs = new FakeFs().addFile('.gitignore', 'node_modules/\n');
+    const findings = await runCheck('vcs.env-not-ignored', ctx, fs);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.file).toBe('.gitignore');
+    expect(preview?.before).toBe('node_modules/\n');
+    expect(preview?.after).toContain('node_modules/\n');
+    expect(preview?.after).toContain('.env*');
+    expect(preview?.after).toContain('!.env.example');
+  });
+
+  it('previews creating .gitignore when the env file has no ignore file', async () => {
+    const ctx = makeCtx(['package.json', '.env.local'], { languages: [LANGS.js] });
+    const findings = await runCheck('vcs.env-not-ignored', ctx, new FakeFs());
+    const preview = findings[0].fix?.preview;
+    expect(preview?.before).toBe('');
+    expect(preview?.after).toBe('.env*\n!.env.example\n');
+  });
+
+  it('previews a dependency-dir append with the existing content intact', async () => {
+    const ctx = makeCtx(['.gitignore', 'node_modules/whatever']);
+    const fs = new FakeFs().addFile('.gitignore', 'dist/\n').addDir('node_modules');
+    const findings = await runCheck('vcs.dependencies-dir-not-ignored', ctx, fs);
+    expect(findings).toHaveLength(1);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.before).toBe('dist/\n');
+    expect(preview?.after.startsWith('dist/\n')).toBe(true);
+    expect(preview?.after).toContain('node_modules/');
+    expect(preview?.after).not.toContain('dist//');
+  });
+
+  it('normalizes a missing trailing newline before appending', async () => {
+    const ctx = makeCtx(['.gitignore', 'node_modules/whatever']);
+    const fs = new FakeFs().addFile('.gitignore', 'dist/').addDir('node_modules');
+    const findings = await runCheck('vcs.dependencies-dir-not-ignored', ctx, fs);
+    expect(findings).toHaveLength(1);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.before).toBe('dist/');
+    expect(preview?.after.startsWith('dist/\n\n# DEVLOOM')).toBe(true);
+  });
+});

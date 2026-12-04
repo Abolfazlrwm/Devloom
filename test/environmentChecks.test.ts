@@ -26,6 +26,10 @@ function makeCtx(files: string[], trusted = true): ProjectContext {
 
 const byId = (checks: readonly Check[]) => new Map(checks.map((c) => [c.id, c] as const));
 
+async function runCheck(id: string, ctx: ProjectContext, fs: FakeFs) {
+  return byId(environmentChecks).get(id)!.run(ctx, fs);
+}
+
 describe('parseEnvKeyNames', () => {
   it('extracts unique key names and drops values', () => {
     const keys = parseEnvKeyNames(
@@ -171,5 +175,54 @@ describe('environment checks through analyzeWorkspace', () => {
     const serialized = JSON.stringify(result.findings);
     expect(serialized).not.toContain('fixture-placeholder');
     expect(serialized).not.toContain('fixture:fixture');
+  });
+});
+
+describe('copy-only fix previews', () => {
+  it('previews appending .env to an existing .gitignore', async () => {
+    const fs = new FakeFs()
+      .addFile('.env', 'SECRET=fixture-value\n')
+      .addFile('.gitignore', 'node_modules/\n');
+    const findings = await runCheck('env.gitignore-env', makeCtx(['.env', '.gitignore']), fs);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.file).toBe('.gitignore');
+    expect(preview?.before).toBe('node_modules/\n');
+    expect(preview?.after).toContain('# DEVLOOM: keep .env out of git');
+    expect(preview?.after.trimEnd().endsWith('.env')).toBe(true);
+    expect(preview?.after).not.toContain('fixture-value');
+  });
+
+  it('previews creating .gitignore when none exists', async () => {
+    const fs = new FakeFs().addFile('.env', 'SECRET=fixture-value\n');
+    const findings = await runCheck('env.gitignore-env', makeCtx(['.env']), fs);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.before).toBe('');
+    expect(preview?.after).toBe('.env\n');
+  });
+
+  it('previews a key-name-only .env.example template', async () => {
+    const fs = new FakeFs().addFile('.env', 'DB_HOST=localhost\nDB_PORT=5432\n');
+    const findings = await runCheck('env.example-missing', makeCtx(['.env']), fs);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.file).toBe('.env.example');
+    expect(preview?.before).toBe('');
+    expect(preview?.after).toBe('DB_HOST=\nDB_PORT=\n');
+    expect(preview?.after).not.toContain('localhost');
+    expect(preview?.after).not.toContain('5432');
+  });
+
+  it('previews the out-of-sync keys appended to .env.example', async () => {
+    const fs = new FakeFs()
+      .addFile('.env', 'A=1\nB=2\n')
+      .addFile('.env.example', 'A=\n');
+    const findings = await runCheck('env.example-out-of-sync', makeCtx(['.env', '.env.example']), fs);
+    const preview = findings[0].fix?.preview;
+    expect(preview?.file).toBe('.env.example');
+    expect(preview?.before).toBe('A=\n');
+    expect(preview?.after).toContain('B=');
+    expect(preview?.after.startsWith('A=\n')).toBe(true);
+    // Values never leak into previews — only key names.
+    expect(preview?.after).not.toContain('=1');
+    expect(preview?.after).not.toContain('=2');
   });
 });

@@ -1,4 +1,5 @@
 import { parseGitignore, isGitIgnored, type GitignorePattern } from '../gitignore';
+import { appendIgnoreBlock } from '../ignoreFix';
 import { readTextFile } from '../../fs/read';
 import type { Check, Finding, FileReader, ProjectContext } from '../../types';
 
@@ -57,12 +58,17 @@ function isProjectShaped(ctx: ProjectContext): boolean {
 async function loadGitignore(
   fs: FileReader,
   ctx: ProjectContext,
-): Promise<GitignorePattern[] | undefined> {
+): Promise<{ raw: string; patterns: GitignorePattern[] } | undefined> {
   const content = await readTextFile(fs, '.gitignore', { maxChars: ctx.config.maxReadChars });
   if (content === undefined) return undefined;
   const patterns = parseGitignore(content);
-  return patterns.length === 0 ? [] : patterns;
+  return { raw: content, patterns };
 }
+
+/**
+ * The gitignore loader returns both the raw text (for copy-only previews)
+ * and the parsed patterns (for matching).
+ */
 
 export const vcsChecks: readonly Check[] = [
   {
@@ -70,6 +76,16 @@ export const vcsChecks: readonly Check[] = [
     run: (ctx) => {
       if (ctx.files.includes('.gitignore')) return Promise.resolve([]);
       if (!isProjectShaped(ctx)) return Promise.resolve([]);
+      const recommended = [
+        ...(ctx.detections.languages.some((l) => l.id === 'javascript' || l.id === 'typescript')
+          ? ['node_modules/', 'dist/', 'build/']
+          : []),
+        ...(ctx.detections.languages.some((l) => l.id === 'python')
+          ? ['__pycache__/', '.venv/', 'venv/', '*.pyc']
+          : []),
+        '.env',
+        '.DS_Store',
+      ].join('\n');
       const finding: Finding = {
         id: 'vcs.gitignore-missing',
         severity: 'warning',
@@ -77,18 +93,16 @@ export const vcsChecks: readonly Check[] = [
         title: 'No .gitignore in the workspace root',
         detail:
           'The project looks like source code but has no root .gitignore. Dependency folders, environment files and editor junk tend to get committed by accident.',
+        file: '.gitignore',
         fix: {
           description: 'Create a .gitignore suited to the detected stack.',
-          text: [
-            ...(ctx.detections.languages.some((l) => l.id === 'javascript' || l.id === 'typescript')
-              ? ['node_modules/', 'dist/', 'build/']
-              : []),
-            ...(ctx.detections.languages.some((l) => l.id === 'python')
-              ? ['__pycache__/', '.venv/', 'venv/', '*.pyc']
-              : []),
-            '.env',
-            '.DS_Store',
-          ].join('\n'),
+          text: recommended,
+          preview: {
+            file: '.gitignore',
+            before: '',
+            after: `${recommended}\n`,
+            language: 'ignore',
+          },
         },
       };
       return Promise.resolve([finding]);
@@ -102,8 +116,9 @@ export const vcsChecks: readonly Check[] = [
       const patterns = await loadGitignore(fs, ctx);
       const findings: Finding[] = [];
       for (const file of envFiles) {
-        if (patterns !== undefined && isGitIgnored(patterns, file)) continue;
+        if (patterns !== undefined && isGitIgnored(patterns.patterns, file)) continue;
         const hasGitignore = patterns !== undefined;
+        const envBlock = '.env*\n!.env.example\n';
         findings.push({
           id: 'vcs.env-not-ignored',
           severity: 'error',
@@ -116,6 +131,14 @@ export const vcsChecks: readonly Check[] = [
           fix: {
             description: 'Ignore every env variant, then rotate any secret already committed.',
             text: '.env*\n!.env.example',
+            preview: {
+              file: '.gitignore',
+              before: patterns?.raw ?? '',
+              after: hasGitignore
+                ? appendIgnoreBlock(patterns.raw, 'DEVLOOM: keep env files out of git', envBlock)
+                : envBlock,
+              language: 'ignore',
+            },
           },
         });
       }
@@ -132,7 +155,7 @@ export const vcsChecks: readonly Check[] = [
       for (const { dir, label } of DEPENDENCY_DIRS) {
         if (!(await fs.exists(dir))) continue;
         // Probe one child so directory patterns (`node_modules/`) match too.
-        if (isGitIgnored(patterns, `${dir}/probe`)) continue;
+        if (isGitIgnored(patterns.patterns, `${dir}/probe`)) continue;
         findings.push({
           id: 'vcs.dependencies-dir-not-ignored',
           severity: 'warning',
@@ -143,6 +166,16 @@ export const vcsChecks: readonly Check[] = [
           fix: {
             description: `Ignore ${label}.`,
             text: `${label}/`,
+            preview: {
+              file: '.gitignore',
+              before: patterns.raw,
+              after: appendIgnoreBlock(
+                patterns.raw,
+                'DEVLOOM: dependencies stay out of git',
+                `${label}/\n`,
+              ),
+              language: 'ignore',
+            },
           },
         });
       }
