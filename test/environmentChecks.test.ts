@@ -212,10 +212,12 @@ describe('copy-only fix previews', () => {
   });
 
   it('previews the out-of-sync keys appended to .env.example', async () => {
-    const fs = new FakeFs()
-      .addFile('.env', 'A=1\nB=2\n')
-      .addFile('.env.example', 'A=\n');
-    const findings = await runCheck('env.example-out-of-sync', makeCtx(['.env', '.env.example']), fs);
+    const fs = new FakeFs().addFile('.env', 'A=1\nB=2\n').addFile('.env.example', 'A=\n');
+    const findings = await runCheck(
+      'env.example-out-of-sync',
+      makeCtx(['.env', '.env.example']),
+      fs,
+    );
     const preview = findings[0].fix?.preview;
     expect(preview?.file).toBe('.env.example');
     expect(preview?.before).toBe('A=\n');

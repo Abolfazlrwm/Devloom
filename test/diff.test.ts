@@ -29,7 +29,9 @@ describe('diffLines', () => {
     expect(result.text).toContain('@@ -1,2 +0,0 @@');
     expect(result.text).toContain('-x');
     expect(result.text).toContain('-y');
-    expect(result.text.split('\n').some((line) => line.startsWith('+') && !line.startsWith('+++'))).toBe(false);
+    expect(
+      result.text.split('\n').some((line) => line.startsWith('+') && !line.startsWith('+++')),
+    ).toBe(false);
   });
 
   it('appends lines and keeps context around the hunk (GNU verified)', () => {

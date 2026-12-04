@@ -221,8 +221,7 @@ async function main(): Promise<void> {
       }
       const previewDoc = await vscode.workspace.openTextDocument(modifiedUri);
       const findingArg = previewAction.command.arguments?.[0] as
-        | { fix?: { preview?: { after?: string } } }
-        | undefined;
+        { fix?: { preview?: { after?: string } } } | undefined;
       const expected = findingArg?.fix?.preview?.after;
       if (expected !== undefined && previewDoc.getText() !== expected) {
         throw new Error('The devloom-fix: document does not serve the suggested content');

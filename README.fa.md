@@ -153,7 +153,7 @@ node dist/cli.js analyze . --fail-on warning                 # کد خروج ۱ 
 | `Devloom: Analyze Workspace`        | تحلیل کامل فقط‌خواندنی با پیشرفت و امکان لغو.                                                 |
 | `Devloom: Open Finding`             | پرش به یافته در `file:line`.                                                                  |
 | `Devloom: Copy Fix`                 | کپی راه‌حل یافتهٔ انتخاب‌شده به کلیپ‌بورد.                                                     |
-| `Devloom: Preview Fix Diff`         | بازکردن ادیتور diff بومی برای راه‌حل یافته (فقط کپی، هرگز اعمال نمی‌شود).                      |
+| `Devloom: Preview Fix Diff`         | بازکردن ادیتور diff بومی برای راه‌حل یافته (فقط کپی، هرگز اعمال نمی‌شود).                     |
 | `Devloom: Export Report (JSON)`     | ذخیرهٔ گزارش به‌صورت JSON.                                                                     |
 | `Devloom: Export Report (Markdown)` | ذخیرهٔ گزارش به‌صورت Markdown.                                                                 |
 | `Devloom: Export Report (SARIF)`    | ذخیرهٔ گزارش به‌صورت SARIF 2.1.0 برای Code Scanning و سایر مصرف‌کننده‌های CI.                  |
