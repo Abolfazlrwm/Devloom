@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { repoHygieneChecks } from '../src/core/doctor/checks/repoHygiene';
-import type { Check, ProjectContext } from '../src/core/types';
+import type { Check, Detections, ProjectContext } from '../src/core/types';
 import { FakeFs } from './helpers/fakeFs';
 
-function makeCtx(files: string[]): ProjectContext {
+function makeCtx(files: string[], detections: Partial<Detections> = {}): ProjectContext {
   return {
     root: '/w/demo',
     workspaceName: 'demo',
@@ -16,6 +16,7 @@ function makeCtx(files: string[]): ProjectContext {
       frameworks: [],
       scripts: {},
       additionalEcosystems: [],
+      ...detections,
     },
     trusted: true,
   };
@@ -93,5 +94,46 @@ describe('repo.no-test-script', () => {
   it('ignores workspaces without package.json', async () => {
     const ctx = makeCtx(['requirements.txt', 'app.py']);
     expect(await runCheck('repo.no-test-script', ctx, new FakeFs())).toEqual([]);
+  });
+});
+
+describe('repo.editorconfig-missing', () => {
+  it('hints for code projects without an .editorconfig', async () => {
+    const ctx = makeCtx(['package.json', 'src/index.js']);
+    const findings = await runCheck('repo.editorconfig-missing', ctx, new FakeFs());
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      severity: 'hint',
+      category: 'tooling',
+      file: '.editorconfig',
+    });
+    expect(findings[0].fix?.text).toContain('root = true');
+    expect(findings[0].fix?.text).toContain('charset = utf-8');
+  });
+
+  it('tailors indent sections to the detected stack', async () => {
+    const pyCtx = makeCtx(['requirements.txt', 'app.py'], {
+      languages: [{ id: 'python', name: 'Python', evidence: ['app.py'], supported: true }],
+    });
+    const pyFix = (await runCheck('repo.editorconfig-missing', pyCtx, new FakeFs()))[0]?.fix?.text;
+    expect(pyFix).toContain('[*.py]');
+    expect(pyFix).toContain('indent_size = 4');
+    expect(pyFix).not.toContain('[*.{js,ts,json,yml,yaml}]');
+
+    const jsCtx = makeCtx(['package.json'], {
+      languages: [
+        { id: 'typescript', name: 'TypeScript', evidence: ['package.json'], supported: true },
+      ],
+    });
+    const jsFix = (await runCheck('repo.editorconfig-missing', jsCtx, new FakeFs()))[0]?.fix?.text;
+    expect(jsFix).toContain('[*.{js,ts,json,yml,yaml}]');
+    expect(jsFix).toContain('indent_size = 2');
+  });
+
+  it('stays silent when .editorconfig exists or the folder is not a code project', async () => {
+    const withFile = makeCtx(['package.json', '.editorconfig']);
+    expect(await runCheck('repo.editorconfig-missing', withFile, new FakeFs())).toEqual([]);
+    const notProject = makeCtx(['holiday.jpg', 'notes.txt']);
+    expect(await runCheck('repo.editorconfig-missing', notProject, new FakeFs())).toEqual([]);
   });
 });

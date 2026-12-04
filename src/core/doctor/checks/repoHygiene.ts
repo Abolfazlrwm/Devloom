@@ -69,6 +69,42 @@ export const repoHygieneChecks: readonly Check[] = [
     },
   },
   {
+    id: 'repo.editorconfig-missing',
+    run: (ctx) => {
+      if (!isProjectShaped(ctx)) return Promise.resolve([]);
+      if (ctx.files.includes('.editorconfig')) return Promise.resolve([]);
+      const starter = [
+        'root = true',
+        '',
+        '[*]',
+        'charset = utf-8',
+        'end_of_line = lf',
+        'insert_final_newline = true',
+        'trim_trailing_whitespace = true',
+        ...(ctx.detections.languages.some((l) => l.id === 'python')
+          ? ['', '[*.py]', 'indent_style = space', 'indent_size = 4']
+          : []),
+        ...(ctx.detections.languages.some((l) => l.id === 'javascript' || l.id === 'typescript')
+          ? ['', '[*.{js,ts,json,yml,yaml}]', 'indent_style = space', 'indent_size = 2']
+          : []),
+      ].join('\n');
+      const finding: Finding = {
+        id: 'repo.editorconfig-missing',
+        severity: 'hint',
+        category: 'tooling',
+        title: 'No .editorconfig in the workspace root',
+        detail:
+          'Without an .editorconfig, every editor invents its own indent style and line endings, and diffs fill up with whitespace churn.',
+        file: '.editorconfig',
+        fix: {
+          description: 'Create an .editorconfig with sensible defaults.',
+          text: starter,
+        },
+      };
+      return Promise.resolve([finding]);
+    },
+  },
+  {
     id: 'repo.no-test-script',
     run: async (ctx, fs) => {
       if (!ctx.files.includes('package.json')) return [];

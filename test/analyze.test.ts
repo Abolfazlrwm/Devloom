@@ -25,7 +25,9 @@ describe('analyzeWorkspace', () => {
       'env.example-out-of-sync',
       'django.allowed-hosts-empty',
       'repo.readme-missing',
+      'ci.config-missing',
       'env.venv-missing',
+      'repo.editorconfig-missing',
       'django.migrations-missing',
       'repo.license-missing',
     ]);
@@ -50,6 +52,7 @@ describe('analyzeWorkspace', () => {
       'compose.env-secret-hardcoded',
       'compose.env-file-missing',
       'compose.parse-failed',
+      'container.dockerignore-missing',
       'tsconfig.missing',
       'tsconfig.strict-off',
       'tsconfig.extends-missing',
@@ -63,8 +66,10 @@ describe('analyzeWorkspace', () => {
       'vcs.env-not-ignored',
       'vcs.dependencies-dir-not-ignored',
       'vcs.os-junk-tracked',
+      'ci.config-missing',
       'repo.readme-missing',
       'repo.license-missing',
+      'repo.editorconfig-missing',
       'repo.no-test-script',
     ]);
     expect(result.context.trusted).toBe(true);
@@ -100,7 +105,7 @@ describe('analyzeWorkspace', () => {
       'Detecting frameworks and scripts',
       'Running doctor checks',
     ]);
-    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(36);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(39);
     expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 
