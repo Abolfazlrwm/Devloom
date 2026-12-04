@@ -41,6 +41,24 @@ export const SEVERITY_ORDER: Record<Severity, number> = {
 export type FindingCategory =
   'dependencies' | 'environment' | 'framework' | 'security' | 'vcs' | 'tooling';
 
+/**
+ * A file-level before/after preview for a fix.
+ *
+ * Still strictly copy-only: the preview describes what the file *would*
+ * look like. DEVLOOM never writes it to disk — the user reads the diff and
+ * copies whatever they decide to keep.
+ */
+export interface FixPreview {
+  /** Workspace-relative path (forward slashes) the preview applies to. */
+  file: string;
+  /** Content as it existed at analysis time; `''` for a missing file. */
+  before: string;
+  /** The suggested content DEVLOOM would put in the file. */
+  after: string;
+  /** Optional editor language id (e.g. `ignore`, `ini`) for highlighting. */
+  language?: string;
+}
+
 /** A suggested fix. DEVLOOM is read-only: fixes are copyable text only. */
 export interface Fix {
   /** Short human description of the fix. */
@@ -50,6 +68,11 @@ export interface Fix {
    * manually. DEVLOOM never applies fixes itself.
    */
   text?: string;
+  /**
+   * Optional file-level before/after preview rendered as a diff. Copy-only:
+   * DEVLOOM shows it, never applies it.
+   */
+  preview?: FixPreview;
 }
 
 /** A single diagnostic produced by a check. */
