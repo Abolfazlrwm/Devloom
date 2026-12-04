@@ -68,8 +68,15 @@ function findingTooltip(finding: Finding): vscode.MarkdownString {
     if (finding.fix.text !== undefined) {
       markdown.appendMarkdown(`\n\n${fenced(finding.fix.text)}`);
     }
+    if (finding.fix.preview !== undefined) {
+      markdown.appendMarkdown(
+        `\n\n\_A copy-only diff preview of \`${escapeInline(finding.fix.preview.file)}\` is available from the row actions — DEVLOOM never applies it._`,
+      );
+    }
   }
-  markdown.appendMarkdown('\n\n_Use the row actions to copy the fix or ask Devloom AI._');
+  markdown.appendMarkdown(
+    '\n\n_Use the row actions to copy the fix, preview the diff, or ask Devloom AI._',
+  );
   return markdown;
 }
 
@@ -118,7 +125,11 @@ export class DevloomTree implements vscode.TreeDataProvider<DevloomNode> {
       item.iconPath = new vscode.ThemeIcon(SEVERITY_ICONS[finding.severity]);
       item.tooltip = findingTooltip(finding);
       item.contextValue =
-        finding.fix?.text !== undefined ? 'devloom-finding-hasfix' : 'devloom-finding';
+        finding.fix?.preview !== undefined
+          ? 'devloom-finding-haspreview'
+          : finding.fix?.text !== undefined
+            ? 'devloom-finding-hasfix'
+            : 'devloom-finding';
       if (finding.file !== undefined) {
         item.command = {
           title: 'Devloom: Open Finding',

@@ -67,10 +67,12 @@ describe('COMMAND_SPECS registry', () => {
     expect(overview?.group).toBe('navigation@2');
   });
 
-  it('hides the argument-only openFinding command from the palette', () => {
+  it('hides the argument-only openFinding and fixPreview commands from the palette', () => {
     const palette = pkg.contributes?.menus?.commandPalette ?? [];
-    const entry = palette.find((m) => m.command === 'devloom.openFinding');
-    expect(entry?.when).toBe('false');
+    const open = palette.find((m) => m.command === 'devloom.openFinding');
+    expect(open?.when).toBe('false');
+    const preview = palette.find((m) => m.command === 'devloom.fixPreview');
+    expect(preview?.when).toBe('false');
   });
 
   it('wires copy fix into the sidebar item context menu', () => {
@@ -79,5 +81,13 @@ describe('COMMAND_SPECS registry', () => {
     expect(entry).toBeDefined();
     expect(entry?.when).toContain('devloom.overview');
     expect(entry?.when).toContain('devloom-finding-hasfix');
+  });
+
+  it('wires the diff preview into the sidebar for preview-bearing findings', () => {
+    const menu = pkg.contributes?.menus?.['view/item/context'] ?? [];
+    const entry = menu.find((m) => m.command === 'devloom.fixPreview');
+    expect(entry).toBeDefined();
+    expect(entry?.when).toContain('devloom-finding-haspreview');
+    expect(entry?.group).toBe('inline@2');
   });
 });

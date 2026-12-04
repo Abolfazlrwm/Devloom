@@ -19,6 +19,7 @@ export const COMMAND_SPECS = [
   { id: 'devloom.analyzeWorkspace', title: 'Devloom: Analyze Workspace' },
   { id: 'devloom.openFinding', title: 'Devloom: Open Finding' },
   { id: 'devloom.copyFix', title: 'Devloom: Copy Fix' },
+  { id: 'devloom.fixPreview', title: 'Devloom: Preview Fix Diff' },
   { id: 'devloom.exportReportJson', title: 'Devloom: Export Report (JSON)' },
   { id: 'devloom.exportReportMarkdown', title: 'Devloom: Export Report (Markdown)' },
   { id: 'devloom.exportReportSarif', title: 'Devloom: Export Report (SARIF)' },

@@ -37,6 +37,8 @@ export function describeFinding(finding: Finding): {
 export class DevloomDiagnostics implements vscode.Disposable {
   private readonly collection: vscode.DiagnosticCollection;
   private readonly configListener: vscode.Disposable;
+  /** Findings behind the diagnostics of the latest render (for quick fixes). */
+  private readonly byDiagnostic = new Map<vscode.Diagnostic, Finding>();
   private folder: vscode.WorkspaceFolder | undefined;
   private result: AnalysisResult | undefined;
 
@@ -47,6 +49,11 @@ export class DevloomDiagnostics implements vscode.Disposable {
     });
   }
 
+  /** Returns the finding a rendered diagnostic was built from. */
+  findingFor(diagnostic: vscode.Diagnostic): Finding | undefined {
+    return this.byDiagnostic.get(diagnostic);
+  }
+
   /** Called with the latest analysis result (or undefined to clear). */
   update(folder: vscode.WorkspaceFolder | undefined, result: AnalysisResult | undefined): void {
     this.folder = folder;
@@ -55,6 +62,7 @@ export class DevloomDiagnostics implements vscode.Disposable {
   }
 
   private render(): void {
+    this.byDiagnostic.clear();
     if (this.result === undefined || this.folder === undefined) {
       this.collection.clear();
       return;
@@ -78,6 +86,9 @@ export class DevloomDiagnostics implements vscode.Disposable {
       );
       diagnostic.source = 'Devloom';
       diagnostic.code = described.code;
+      if (finding.fix !== undefined) {
+        this.byDiagnostic.set(diagnostic, finding);
+      }
       const list = byFile.get(finding.file);
       if (list === undefined) byFile.set(finding.file, [diagnostic]);
       else list.push(diagnostic);

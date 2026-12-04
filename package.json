@@ -2,7 +2,7 @@
   "name": "devloom",
   "displayName": "DEVLOOM — Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes — read-only, privacy-first, zero runtime dependencies.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -61,6 +61,7 @@
     "onCommand:devloom.analyzeWorkspace",
     "onCommand:devloom.openFinding",
     "onCommand:devloom.copyFix",
+    "onCommand:devloom.fixPreview",
     "onCommand:devloom.exportReportJson",
     "onCommand:devloom.exportReportMarkdown",
     "onCommand:devloom.exportReportSarif",
@@ -173,6 +174,12 @@
         "icon": "$(copy)"
       },
       {
+        "command": "devloom.fixPreview",
+        "title": "Devloom: Preview Fix Diff",
+        "category": "Devloom",
+        "icon": "$(diff)"
+      },
+      {
         "command": "devloom.exportReportJson",
         "title": "Devloom: Export Report (JSON)",
         "category": "Devloom",
@@ -211,6 +218,10 @@
         {
           "command": "devloom.openFinding",
           "when": "false"
+        },
+        {
+          "command": "devloom.fixPreview",
+          "when": "false"
         }
       ],
       "view/title": [
@@ -247,9 +258,14 @@
           "group": "inline@1"
         },
         {
+          "command": "devloom.fixPreview",
+          "when": "view == devloom.overview && viewItem == devloom-finding-haspreview",
+          "group": "inline@2"
+        },
+        {
           "command": "devloom.aiExplainFinding",
           "when": "view == devloom.overview && viewItem =~ /^devloom-finding/",
-          "group": "inline@2"
+          "group": "inline@3"
         }
       ]
     },

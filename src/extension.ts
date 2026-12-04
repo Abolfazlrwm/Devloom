@@ -9,9 +9,11 @@
 import * as vscode from 'vscode';
 import { AiService } from './vscode/aiService';
 import { AnalyzerService } from './vscode/analyzerService';
+import { DevloomCodeActions } from './vscode/codeActions';
 import { registerCommands } from './vscode/commands';
 import { DevloomDiagnostics } from './vscode/diagnostics';
 import { DevloomDocuments } from './vscode/documents';
+import { FixPreviewProvider } from './vscode/fixPreview';
 import { HealthStatusBar } from './vscode/statusBar';
 import { DevloomTree } from './vscode/tree';
 import { AutoRefreshWatcher } from './vscode/watcher';
@@ -34,11 +36,18 @@ export function activate(context: vscode.ExtensionContext): DevloomApi {
   const statusBar = new HealthStatusBar();
   const diagnostics = new DevloomDiagnostics();
   const watcher = new AutoRefreshWatcher(analyzer);
-  const services = { analyzer, tree, ai, documents };
+  const fixPreviews = new FixPreviewProvider();
+  const codeActions = new DevloomCodeActions(diagnostics);
+  const services = { analyzer, tree, ai, documents, fixPreviews };
 
   context.subscriptions.push(
     vscode.workspace.registerTextDocumentContentProvider('devloom-report', documents),
     documents,
+    vscode.workspace.registerTextDocumentContentProvider('devloom-fix', fixPreviews),
+    fixPreviews,
+    vscode.languages.registerCodeActionsProvider(DevloomCodeActions.SELECTOR, codeActions, {
+      providedCodeActionKinds: DevloomCodeActions.providedKinds,
+    }),
     statusBar,
     diagnostics,
     watcher,

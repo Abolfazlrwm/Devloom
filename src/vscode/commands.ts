@@ -5,6 +5,8 @@ import type { AiService } from './aiService';
 import type { AnalyzerService } from './analyzerService';
 import type { DevloomDocuments } from './documents';
 import { openMarkdownPreview, overviewUri } from './documents';
+import type { FixPreviewProvider } from './fixPreview';
+import { openFixDiff } from './fixPreview';
 import { exportReport } from './reportExport';
 import type { DevloomTree } from './tree';
 
@@ -13,6 +15,7 @@ export interface DevloomServices {
   tree: DevloomTree;
   ai: AiService;
   documents: DevloomDocuments;
+  fixPreviews: FixPreviewProvider;
 }
 
 type HandlerFactory = (
@@ -88,6 +91,21 @@ const handlers: Record<CommandId, HandlerFactory> = {
       () => vscode.window.showInformationMessage('Devloom: fix copied to clipboard.'),
       () => vscode.window.showErrorMessage('Devloom: could not copy to clipboard.'),
     );
+  },
+  'devloom.fixPreview': (_context, services) => async (arg) => {
+    const finding = asFinding(arg);
+    if (finding === undefined || finding.fix?.preview === undefined) {
+      void vscode.window.showWarningMessage(
+        'Devloom: run the doctor first, then pick a finding with a diff preview.',
+      );
+      return;
+    }
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    if (folder === undefined) {
+      void vscode.window.showWarningMessage('Devloom: open the workspace folder first.');
+      return;
+    }
+    await openFixDiff(folder, finding, services.fixPreviews);
   },
   'devloom.exportReportJson': (_context, services) => () => exportReport(services.analyzer, 'json'),
   'devloom.exportReportMarkdown': (_context, services) => () =>
