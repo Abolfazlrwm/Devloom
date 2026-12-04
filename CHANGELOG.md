@@ -4,6 +4,52 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] — Fixes You Can See — 2026-12-04
+
+The roadmap promise lands: quick fixes that show the change before you copy
+it. Every file-level fix now carries a before/after preview rendered in
+VS Code's native diff editor — still copy-only, still never auto-applied.
+
+### Added
+
+- **Quick-fix code actions** on Devloom diagnostics: the lightbulb offers
+  **Copy fix** (snippet to clipboard) and **Preview fix diff**, which opens
+  the native diff editor with the current file on the left and the
+  suggestion in a read-only `devloom-fix:` virtual document on the right.
+  Missing files (a `.gitignore` that does not exist yet) diff against an
+  empty virtual page, so the suggestion reads as a clean file creation.
+  Nothing is ever written to the workspace — the extension has no write
+  path, and the virtual document cannot be saved back over the target.
+- **Copy-only fix previews in the core**: six findings attach a structured
+  `FixPreview` (before/after content) to their fixes —
+  `vcs.gitignore-missing` (full starter file), `vcs.env-not-ignored` and
+  `vcs.dependencies-dir-not-ignored` (labelled append blocks on the existing
+  `.gitignore`), `env.gitignore-env`, `env.example-missing` and
+  `env.example-out-of-sync` (key-name-only templates; `.env` values never
+  enter a preview).
+- **GNU-compatible unified diff engine** (`core/report/diff.ts`,
+  dependency-free): LCS hunks with three context lines, `-0,0` creation
+  headers and `No newline at end of file` markers, verified against GNU
+  diff itself; inputs too large for the LCS matrix fall back to a coarse
+  block diff.
+- **Diff previews in the reports**: the Markdown report (extension and CLI)
+  embeds a fenced ```diff block under any fix that carries a preview,
+  labelled copy-only; the JSON report passes the structured preview through
+  untouched.
+- **Sidebar integration**: findings with previews get their own inline
+  **Preview fix diff** row action (`devloom-finding-haspreview`) and a
+  tooltip note that the diff is a suggestion only.
+
+### Changed
+
+- Diagnostic-to-finding lookup matches by value (URI + range + message +
+  code) instead of object identity, so quick fixes survive VS Code handing
+  providers fresh diagnostic copies.
+- `Devloom: Preview Fix Diff` is hidden from the command palette (it needs
+  a finding argument); the packaged-VSIX integration run now proves the
+  quick fixes and the diff tab end-to-end inside real VS Code, including
+  that no workspace file changes.
+
 ## [0.5.0] — The Doctor Goes Everywhere — 2026-12-04
 
 DEVLOOM leaves the editor: the same read-only core now ships as a

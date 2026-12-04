@@ -55,6 +55,14 @@ rich tooltip with the fix as a fenced snippet, use the inline actions to
 **Devloom: Project Overview** renders a live Markdown report in the preview
 panel; results export to JSON or Markdown for your team.
 
+Diagnostics in the Problems panel carry **quick fixes** too: the lightbulb
+offers **Copy fix** (snippet to the clipboard) and — for findings that edit
+a file — **Preview fix diff**, which opens VS Code's native diff editor with
+your current file on the left and the suggested content in a read-only
+virtual document on the right. The preview is strictly copy-only: DEVLOOM
+has no write path, the suggestion is never applied, and you copy exactly
+the lines you decide to keep.
+
 After every run the status bar shows the **workspace health score** — a
 single 0–100 number with a letter grade (`Devloom 87/100`), tinted yellow
 below 80 and red below 60, so drift is impossible to miss. The scoring is
@@ -147,6 +155,7 @@ scanning**. Full recipes for GitHub Actions and any other CI live in
 | `Devloom: Analyze Workspace`        | Full read-only analysis with progress and cancellation.                           |
 | `Devloom: Open Finding`             | Jump to a finding at its `file:line`.                                             |
 | `Devloom: Copy Fix`                 | Copy the selected finding's fix to the clipboard.                                 |
+| `Devloom: Preview Fix Diff`         | Open the native diff editor for a finding's fix (copy-only, never applied).       |
 | `Devloom: Export Report (JSON)`     | Save the report as JSON.                                                          |
 | `Devloom: Export Report (Markdown)` | Save the report as Markdown.                                                      |
 | `Devloom: Export Report (SARIF)`    | Save the report as SARIF 2.1.0 for Code Scanning and other CI consumers.          |
@@ -290,7 +299,7 @@ one click. The exact walkthrough lives in
 
 ## Roadmap
 
-- 0.6 — quick-fix diff previews (still copy-only, never auto-applied)
+- 0.6 ✅ — quick-fix diff previews (shipped: copy-only, never auto-applied)
 - later — localized UI, remote/workspace containers (out of scope for 0.x)
 
 ## Changelog
