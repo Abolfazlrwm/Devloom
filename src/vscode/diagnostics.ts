@@ -34,11 +34,26 @@ export function describeFinding(finding: Finding): {
   };
 }
 
+/**
+ * Stable key for a rendered diagnostic. VS Code may hand providers *copies*
+ * of diagnostic objects, so quick-fix lookups must match by value, not by
+ * object identity.
+ */
+function diagnosticKey(uri: vscode.Uri, diagnostic: vscode.Diagnostic): string {
+  return [
+    uri.toString(),
+    diagnostic.range.start.line,
+    diagnostic.range.start.character,
+    diagnostic.message,
+    String(diagnostic.code),
+  ].join('|');
+}
+
 export class DevloomDiagnostics implements vscode.Disposable {
   private readonly collection: vscode.DiagnosticCollection;
   private readonly configListener: vscode.Disposable;
   /** Findings behind the diagnostics of the latest render (for quick fixes). */
-  private readonly byDiagnostic = new Map<vscode.Diagnostic, Finding>();
+  private readonly byDiagnostic = new Map<string, Finding>();
   private folder: vscode.WorkspaceFolder | undefined;
   private result: AnalysisResult | undefined;
 
@@ -50,8 +65,8 @@ export class DevloomDiagnostics implements vscode.Disposable {
   }
 
   /** Returns the finding a rendered diagnostic was built from. */
-  findingFor(diagnostic: vscode.Diagnostic): Finding | undefined {
-    return this.byDiagnostic.get(diagnostic);
+  findingFor(uri: vscode.Uri, diagnostic: vscode.Diagnostic): Finding | undefined {
+    return this.byDiagnostic.get(diagnosticKey(uri, diagnostic));
   }
 
   /** Called with the latest analysis result (or undefined to clear). */
@@ -86,12 +101,13 @@ export class DevloomDiagnostics implements vscode.Disposable {
       );
       diagnostic.source = 'Devloom';
       diagnostic.code = described.code;
-      if (finding.fix !== undefined) {
-        this.byDiagnostic.set(diagnostic, finding);
-      }
       const list = byFile.get(finding.file);
       if (list === undefined) byFile.set(finding.file, [diagnostic]);
       else list.push(diagnostic);
+      if (finding.fix !== undefined) {
+        const uri = vscode.Uri.joinPath(this.folder.uri, finding.file);
+        this.byDiagnostic.set(diagnosticKey(uri, diagnostic), finding);
+      }
     }
 
     const entries: Array<[vscode.Uri, vscode.Diagnostic[]]> = [];

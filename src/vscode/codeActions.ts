@@ -21,13 +21,13 @@ export class DevloomCodeActions implements vscode.CodeActionProvider {
   constructor(private readonly diagnostics: DevloomDiagnostics) {}
 
   provideCodeActions(
-    _document: vscode.TextDocument,
+    document: vscode.TextDocument,
     _range: vscode.Range | vscode.Selection,
     context: vscode.CodeActionContext,
   ): vscode.CodeAction[] {
     const actions: vscode.CodeAction[] = [];
     for (const diagnostic of context.diagnostics) {
-      const finding = this.diagnostics.findingFor(diagnostic);
+      const finding = this.diagnostics.findingFor(document.uri, diagnostic);
       if (finding === undefined || finding.fix === undefined) continue;
       actions.push(...this.actionsFor(finding));
     }
