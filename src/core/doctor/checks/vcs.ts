@@ -22,6 +22,35 @@ const DEPENDENCY_DIRS: Array<{ dir: string; label: string }> = [
   { dir: '.venv', label: '.venv' },
 ];
 
+const LOCKFILES = [
+  'pnpm-lock.yaml',
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'bun.lockb',
+  'bun.lock',
+  'deno.lock',
+  'poetry.lock',
+  'uv.lock',
+  'Pipfile.lock',
+  'composer.lock',
+  'Gemfile.lock',
+  'Cargo.lock',
+];
+
+/** Rebuilds .gitignore without the rules that ignore `file` (comments and negations kept). */
+function gitignoreWithoutLockfileRules(raw: string, file: string): string {
+  return raw
+    .split(/\r?\n/)
+    .filter((line) => {
+      const hash = line.indexOf('#');
+      const code = (hash >= 0 ? line.slice(0, hash) : line).trim();
+      if (code === '' || code.startsWith('!')) return true;
+      return !isGitIgnored(parseGitignore(code), file);
+    })
+    .join('\n');
+}
+
 function rootFiles(ctx: ProjectContext): Set<string> {
   return new Set(ctx.files.filter((f) => !f.includes('/')));
 }
@@ -200,6 +229,40 @@ export const vcsChecks: readonly Check[] = [
         },
       }));
       return Promise.resolve(findings);
+    },
+  },
+  {
+    id: 'vcs.lockfile-ignored',
+    run: async (ctx, fs) => {
+      const present = ctx.files.filter((f) => LOCKFILES.includes(f.split('/').pop() ?? ''));
+      if (present.length === 0) return [];
+      const patterns = await loadGitignore(fs, ctx);
+      if (patterns === undefined) return [];
+      const findings: Finding[] = [];
+      for (const file of present) {
+        if (!isGitIgnored(patterns.patterns, file)) continue;
+        const cleaned = gitignoreWithoutLockfileRules(patterns.raw, file);
+        findings.push({
+          id: 'vcs.lockfile-ignored',
+          severity: 'warning',
+          category: 'vcs',
+          title: `"${file}" is ignored by .gitignore`,
+          detail:
+            'A lockfile is the reproducibility contract of a project: it freezes the exact dependency tree for every install, CI run and teammate. Ignoring it makes builds non-deterministic — two installs of the same manifest can pull different trees and behave differently.',
+          file,
+          fix: {
+            description: `Remove the ignore rule so ${file} gets committed.`,
+            text: `git check-ignore -v ${file}   # find the rule, delete it, then: git add ${file}`,
+            preview: {
+              file: '.gitignore',
+              before: patterns.raw,
+              after: cleaned,
+              language: 'ignore',
+            },
+          },
+        });
+      }
+      return findings;
     },
   },
 ];

@@ -117,7 +117,7 @@ describe('dependency checks', () => {
 
   it('leaves pure python workspaces untouched', async () => {
     const ctx = makeCtx(['manage.py', 'requirements.txt'], []);
-    const fs = new FakeFs().addFile('manage.py', '').addFile('requirements.txt', 'django');
+    const fs = new FakeFs().addFile('manage.py', '').addFile('requirements.txt', 'django==5.0');
     const all = [];
     for (const check of dependencyChecks) {
       all.push(...(await check.run(ctx, fs)));
@@ -137,5 +137,119 @@ describe('dependency checks through analyzeWorkspace', () => {
     const ids = result.findings.map((f) => f.id);
     expect(ids).toContain('deps.node-modules-missing');
     expect(result.findings[0].severity).toBe('error');
+  });
+});
+
+describe('deps.requirements-unpinned', () => {
+  const setup = (contents: Record<string, string>) => {
+    const fs = new FakeFs();
+    for (const [file, content] of Object.entries(contents)) fs.addFile(file, content);
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: Object.keys(contents),
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(dependencyChecks.map((c) => [c.id, c] as const))
+      .get('deps.requirements-unpinned')!
+      .run(ctx, fs);
+
+  it('warns with the first offending line', async () => {
+    const { ctx, fs } = setup({ 'requirements.txt': 'Django\nflask\nflask>=2\n' });
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      severity: 'warning',
+      category: 'dependencies',
+      file: 'requirements.txt',
+      line: 1,
+    });
+    expect(findings[0].title).toContain('2 requirements are unpinned');
+    expect(findings[0].detail).toContain('"Django"');
+  });
+
+  it('passes pinned requirements', async () => {
+    const { ctx, fs } = setup({
+      'requirements.txt': 'Django==5.0.6\nflask>=2.0,<3\nrequests~=2.31\n',
+    });
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('skips options, comments, editables and direct URLs', async () => {
+    const { ctx, fs } = setup({
+      'requirements.txt':
+        '-r base.txt\n-e .\n--index-url https://pypi.example/simple\n# just a comment\ndjango @ https://example.com/django.whl\n',
+    });
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('counts marker-only names as unpinned', async () => {
+    const { ctx, fs } = setup({ 'requirements.txt': 'appnope; sys_platform == "darwin"\n' });
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].line).toBe(1);
+  });
+});
+
+describe('deps.non-registry-deps', () => {
+  const setup = (contents: Record<string, string>) => {
+    const fs = new FakeFs();
+    for (const [file, content] of Object.entries(contents)) fs.addFile(file, content);
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: Object.keys(contents),
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(dependencyChecks.map((c) => [c.id, c] as const))
+      .get('deps.non-registry-deps')!
+      .run(ctx, fs);
+
+  it('infos on git refs and moving dist-tags', async () => {
+    const { ctx, fs } = setup({
+      'package.json':
+        '{\n  "name": "demo",\n  "dependencies": {\n    "left-pad": "github:user/left-pad",\n    "scanner": "latest",\n    "ok": "^1.2.3"\n  }\n}\n',
+    });
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      severity: 'info',
+      category: 'dependencies',
+      file: 'package.json',
+    });
+    expect(findings[0].title).toContain('2 dependencies are installed off the registry');
+    expect(findings[0].detail).toContain('left-pad@github:user/left-pad');
+    expect(findings[0].line).toBe(4);
+  });
+
+  it('ignores workspace protocol and pinned registry specs', async () => {
+    const { ctx, fs } = setup({
+      'package.json': '{ "dependencies": { "inner": "workspace:^", "outer": "^1.0.0" } }',
+    });
+    expect(await run(ctx, fs)).toHaveLength(0);
   });
 });

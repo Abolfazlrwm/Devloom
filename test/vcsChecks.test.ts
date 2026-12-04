@@ -201,3 +201,68 @@ describe('copy-only fix previews', () => {
     expect(preview?.after.startsWith('dist/\n\n# DEVLOOM')).toBe(true);
   });
 });
+
+describe('vcs.lockfile-ignored', () => {
+  const setup = (contents: Record<string, string>) => {
+    const fs = new FakeFs();
+    for (const [file, content] of Object.entries(contents)) fs.addFile(file, content);
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: Object.keys(contents),
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(vcsChecks.map((c) => [c.id, c] as const)).get('vcs.lockfile-ignored')!.run(ctx, fs);
+
+  it('warns when a lockfile matches an ignore rule, with a cleaned preview', async () => {
+    const { ctx, fs } = setup({
+      '.gitignore': 'node_modules/\npackage-lock.json\n',
+      'package-lock.json': '{}\n',
+      'package.json': '{}\n',
+    });
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      severity: 'warning',
+      category: 'vcs',
+      file: 'package-lock.json',
+    });
+    expect(findings[0].fix?.preview?.after).not.toContain('package-lock.json');
+    expect(findings[0].fix?.preview?.after).toContain('node_modules/');
+  });
+
+  it('matches nested lockfiles through basename patterns', async () => {
+    const { ctx, fs } = setup({
+      '.gitignore': 'pnpm-lock.yaml\n',
+      'packages/app/pnpm-lock.yaml': 'lockfileVersion: 9\n',
+    });
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].file).toBe('packages/app/pnpm-lock.yaml');
+  });
+
+  it('passes committed lockfiles', async () => {
+    const { ctx, fs } = setup({
+      '.gitignore': 'node_modules/\n',
+      'pnpm-lock.yaml': 'lockfileVersion: 9\n',
+    });
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('stays silent when there is no .gitignore', async () => {
+    const { ctx, fs } = setup({ 'package-lock.json': '{}\n' });
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+});
