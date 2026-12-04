@@ -125,3 +125,20 @@ describe('ci.config-missing', () => {
     expect(await runCheck(ctx)).toEqual([]);
   });
 });
+
+
+describe('CI starter regression: the branches line', () => {
+  it('emits valid YAML with [main] for Node projects', async () => {
+    const ctx = makeCtx(['package.json']);
+    const findings = await runCheck(ctx);
+    expect(findings[0].fix?.text).toContain('branches: [main]');
+    expect(findings[0].fix?.text).not.toContain('branches: ain]');
+  });
+
+  it('emits valid YAML with [main] for Python projects', async () => {
+    const ctx = makeCtx(['requirements.txt']);
+    const findings = await runCheck(ctx);
+    expect(findings[0].fix?.text).toContain('branches: [main]');
+    expect(findings[0].fix?.text).not.toContain('branches: ain]');
+  });
+});
