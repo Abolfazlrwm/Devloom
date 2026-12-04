@@ -1,7 +1,9 @@
 /**
  * End-to-end integration test: runs INSIDE a real VS Code instance launched
  * from the packaged VSIX bits. The workspace under test is provided through
- * DEVLOOM_TEST_WORKSPACE; a summary JSON is written to DEVLOOM_TEST_OUTPUT.
+ * DEVLOOM_TEST_WORKSPACE (first folder) and DEVLOOM_TEST_WORKSPACE_DIRS
+ * (JSON array, one entry per folder — multi-root support); a summary JSON is
+ * written to DEVLOOM_TEST_OUTPUT.
  *
  * The `.integ.ts` suffix keeps this file out of the regular Vitest suite —
  * it imports `vscode`, which only exists inside the editor.
@@ -39,6 +41,13 @@ async function main(): Promise<void> {
   const started = Date.now();
   const workspaceDir = process.env.DEVLOOM_TEST_WORKSPACE;
   const outputPath = process.env.DEVLOOM_TEST_OUTPUT;
+  const workspaceDirs: string[] =
+    process.env.DEVLOOM_TEST_WORKSPACE_DIRS !== undefined
+      ? (JSON.parse(process.env.DEVLOOM_TEST_WORKSPACE_DIRS) as string[])
+      : workspaceDir !== undefined
+        ? [workspaceDir]
+        : [];
+  const multiRoot = workspaceDirs.length > 1;
 
   if (workspaceDir === undefined || !fs.existsSync(workspaceDir)) {
     throw new Error(`DEVLOOM_TEST_WORKSPACE must point at an existing folder: ${workspaceDir}`);
@@ -60,34 +69,48 @@ async function main(): Promise<void> {
     throw new Error(`Missing commands: ${missing.join(', ')}`);
   }
 
-  // 3. The right workspace is open.
-  if (
-    vscode.workspace.workspaceFolders === undefined ||
-    vscode.workspace.workspaceFolders.length === 0
-  ) {
-    throw new Error('No workspace folder was opened');
+  // 3. The right workspace is open — every requested folder, in order.
+  const opened = vscode.workspace.workspaceFolders ?? [];
+  if (opened.length !== workspaceDirs.length) {
+    throw new Error(`Expected ${workspaceDirs.length} workspace folder(s), got ${opened.length}`);
   }
-  const root = vscode.workspace.workspaceFolders[0].uri.fsPath;
-  if (path.resolve(root) !== path.resolve(workspaceDir)) {
-    throw new Error(`Opened workspace ${root} does not match ${workspaceDir}`);
-  }
+  opened.forEach((folder, index) => {
+    if (path.resolve(folder.uri.fsPath) !== path.resolve(workspaceDirs[index])) {
+      throw new Error(
+        `Workspace folder ${index} is ${folder.uri.fsPath}, expected ${workspaceDirs[index]}`,
+      );
+    }
+  });
 
   // 4. Run the real analysis command and wait for the published result.
+  //    Single-root: wait for the root to match. Multi-root: wait for the
+  //    merged result carrying one per-folder verdict per folder.
   await vscode.commands.executeCommand('devloom.analyzeWorkspace');
   const analysis = await withTimeout(
     new Promise<AnalysisResult>((resolve) => {
       const disposable = api.analyzer.onDidChangeResult((published) => {
-        if (path.resolve(published.context.root) !== path.resolve(workspaceDir)) return;
+        if (multiRoot) {
+          if (
+            published.folders === undefined ||
+            published.folders.length !== workspaceDirs.length
+          ) {
+            return;
+          }
+        } else if (path.resolve(published.context.root) !== path.resolve(workspaceDir)) {
+          return;
+        }
         disposable.dispose();
         resolve(published);
       });
       const cached = api.analyzer.result;
-      if (
-        cached !== undefined &&
-        path.resolve(cached.context.root) === path.resolve(workspaceDir)
-      ) {
-        disposable.dispose();
-        resolve(cached);
+      if (cached !== undefined) {
+        const cachedMatch = multiRoot
+          ? cached.folders !== undefined && cached.folders.length === workspaceDirs.length
+          : path.resolve(cached.context.root) === path.resolve(workspaceDir);
+        if (cachedMatch) {
+          disposable.dispose();
+          resolve(cached);
+        }
       }
     }),
     120_000,
@@ -100,14 +123,47 @@ async function main(): Promise<void> {
     bySeverity[finding.severity] = (bySeverity[finding.severity] ?? 0) + 1;
   }
 
+  // 4.5 Multi-root: the merged verdict is folder-attributed and every
+  //     folder has its own health summary.
+  if (multiRoot) {
+    if (analysis.folders === undefined) {
+      throw new Error('Multi-root workspace analyzed without per-folder summaries');
+    }
+    const annotated = analysis.findings.filter((f) => f.file !== undefined);
+    if (
+      annotated.length > 0 &&
+      annotated.some(
+        (f) =>
+          f.folder === undefined || !workspaceDirs.some((dir) => path.basename(dir) === f.folder),
+      )
+    ) {
+      throw new Error('Merged findings are missing valid folder attribution');
+    }
+    const summaryNames = analysis.folders.map((f) => f.name).sort();
+    const expectedNames = workspaceDirs.map((dir) => path.basename(dir)).sort();
+    if (JSON.stringify(summaryNames) !== JSON.stringify(expectedNames)) {
+      throw new Error(
+        `Folder summaries ${JSON.stringify(summaryNames)} do not match ${JSON.stringify(expectedNames)}`,
+      );
+    }
+    console.log(
+      `[devloom-integration] multi-root merged: ${analysis.folders
+        .map((f) => `${f.name}=${f.health.score}/100`)
+        .join(', ')}`,
+    );
+  }
+
   // 5. Workspace configuration (.devloomrc.json) is honored when present.
-  const rcPath = path.join(workspaceDir, '.devloomrc.json');
-  const hasRc = fs.existsSync(rcPath);
+  //    Any folder carrying an rc file must surface in the merged summary.
+  const rcFolders = workspaceDirs.filter((dir) => fs.existsSync(path.join(dir, '.devloomrc.json')));
+  const hasRc = rcFolders.length > 0;
   if (hasRc && analysis.rc === undefined) {
     throw new Error('.devloomrc.json is present but the analysis reports no configuration usage');
   }
   if (hasRc) {
-    const rawRc = JSON.parse(fs.readFileSync(rcPath, 'utf8')) as {
+    const rawRc = JSON.parse(
+      fs.readFileSync(path.join(rcFolders[0], '.devloomrc.json'), 'utf8'),
+    ) as {
       rules?: Record<string, string>;
       ignore?: string[];
     };
@@ -120,7 +176,8 @@ async function main(): Promise<void> {
     console.log(`[devloom-integration] rc applied: ${JSON.stringify(analysis.rc)}`);
   }
 
-  // 6. Findings surface in the native Problems panel as diagnostics.
+  // 6. Findings surface in the native Problems panel as diagnostics — and
+  //    in multi-root workspaces under EVERY folder root.
   const withFiles = analysis.findings.filter((f) => f.file !== undefined && f.file !== '');
   const diagnostics = vscode.languages
     .getDiagnostics()
@@ -130,6 +187,22 @@ async function main(): Promise<void> {
     throw new Error(
       `${withFiles.length} findings point at files but no Devloom diagnostics exist in the Problems panel`,
     );
+  }
+  if (multiRoot) {
+    for (const dir of workspaceDirs) {
+      // A folder only owes diagnostics when its own findings point at files.
+      const folderName = path.basename(dir);
+      const hasFileFindings = analysis.findings.some(
+        (f) => f.folder === folderName && f.file !== undefined && f.file !== '',
+      );
+      if (!hasFileFindings) continue;
+      const covered = diagnostics.some(([uri]) =>
+        path.resolve(uri.fsPath).startsWith(path.resolve(dir) + path.sep),
+      );
+      if (!covered) {
+        throw new Error(`No Devloom diagnostics resolved under folder ${dir}`);
+      }
+    }
   }
   const sample = diagnostics[0]?.[1].find((d) => d.source === 'Devloom');
   if (sample !== undefined && sample.code !== undefined && typeof sample.code !== 'object') {
@@ -260,6 +333,7 @@ async function main(): Promise<void> {
 
   const summary = {
     workspace: path.resolve(workspaceDir),
+    workspaceFolders: workspaceDirs.map((dir) => path.resolve(dir)),
     extensionVersion: extension.packageJSON?.version as string | undefined,
     filesScanned: analysis.context.files.length,
     detections: {
@@ -270,6 +344,13 @@ async function main(): Promise<void> {
     checksRun: analysis.checkResults.length,
     failedChecks,
     rc: analysis.rc,
+    folders: analysis.folders?.map((folder) => ({
+      name: folder.name,
+      filesScanned: folder.filesScanned,
+      findings: folder.findings,
+      failedChecks: folder.failedChecks,
+      health: folder.health,
+    })),
     problemsPanel: { files: diagnostics.length, diagnostics: diagnosticTotal },
     quickFixVerified,
     diffPreviewVerified,
@@ -282,6 +363,7 @@ async function main(): Promise<void> {
       title: f.title,
       file: f.file,
       line: f.line,
+      folder: f.folder,
     })),
     durationMs: Date.now() - started,
   };

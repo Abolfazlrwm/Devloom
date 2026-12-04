@@ -3,16 +3,19 @@
  * runs test/integration/vsixWorkspace.integ.ts against a real workspace.
  *
  * Usage:
- *   DEVLOOM_VSIX_DIR=<extracted vsix> node test/integration/run.mjs <workspaceDir>
+ *   DEVLOOM_VSIX_DIR=<extracted vsix> node test/integration/run.mjs <dir> [dir2 ...] [--out <outputDir>]
  *
+ * - One directory opens a single-root workspace; two or more directories
+ *   open a multi-root workspace (v0.7.0 support).
  * - Downloads VS Code Stable through @vscode/test-electron (cached).
  * - Proves the VSIX installs through the VS Code CLI (`--install-extension`).
  * - Runs the deep assertions with `extensionDevelopmentPath` pointing at the
- *   extracted VSIX — the exact bits users get from the Marketplace.
+ *   extracted VSIX — the exact bits users get from a release.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
 import { build } from 'esbuild';
+import * as os from 'node:os';
 import * as path from 'node:path';
 
 import {
@@ -24,14 +27,19 @@ import {
 async function main() {
   const vsixDir = process.env.DEVLOOM_VSIX_DIR;
   const vsixFile = process.env.DEVLOOM_VSIX_FILE;
-  const workspaceDir = process.argv[2];
-  const outputDir = process.argv[3];
+  const rawArgs = process.argv.slice(2);
+  const outIndex = rawArgs.indexOf('--out');
+  const outputDir = outIndex >= 0 ? rawArgs[outIndex + 1] : undefined;
+  const workspaceDirs = rawArgs.filter((arg, index) => arg !== '--out' && index !== outIndex + 1);
 
   if (vsixDir === undefined || !existsSync(vsixDir)) {
     throw new Error('DEVLOOM_VSIX_DIR must point at the extracted VSIX extension folder');
   }
-  if (workspaceDir === undefined || !existsSync(workspaceDir)) {
-    throw new Error(`workspace dir does not exist: ${workspaceDir}`);
+  if (workspaceDirs.length === 0) {
+    throw new Error('pass at least one workspace directory');
+  }
+  for (const dir of workspaceDirs) {
+    if (!existsSync(dir)) throw new Error(`workspace dir does not exist: ${dir}`);
   }
 
   // VS Code cannot run TypeScript directly: compile the runner first.
@@ -74,7 +82,11 @@ async function main() {
     console.log(`[run-integration] installed ${path.basename(vsixFile)} via VS Code CLI`);
   }
 
-  const workspaceName = path.basename(workspaceDir);
+  const resolved = workspaceDirs.map((dir) => path.resolve(dir));
+  const workspaceName =
+    resolved.length === 1
+      ? path.basename(resolved[0])
+      : resolved.map((dir) => path.basename(dir)).join('+');
   const output =
     outputDir !== undefined ? path.join(outputDir, `${workspaceName}.json`) : undefined;
 
@@ -83,13 +95,17 @@ async function main() {
     extensionDevelopmentPath: vsixDir,
     extensionTestsPath: testsOut,
     launchArgs: [
-      workspaceDir,
+      ...resolved,
+      // Fresh user state per run: without this, VS Code restores the previous
+      // run's workspace and merges folders across invocations.
+      `--user-data-dir=${mkdtempSync(path.join(os.tmpdir(), 'devloom-vscode-run-'))}`,
       '--disable-extensions',
       '--disable-gpu',
       '--disable-workspace-trust',
     ],
     extensionTestsEnv: {
-      DEVLOOM_TEST_WORKSPACE: path.resolve(workspaceDir),
+      DEVLOOM_TEST_WORKSPACE: resolved[0],
+      DEVLOOM_TEST_WORKSPACE_DIRS: JSON.stringify(resolved),
       ...(output !== undefined ? { DEVLOOM_TEST_OUTPUT: output } : {}),
     },
   });
