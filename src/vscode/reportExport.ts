@@ -2,15 +2,22 @@ import * as vscode from 'vscode';
 import type { AnalyzerService } from './analyzerService';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
+import { buildSarifReport } from '../core/report/sarif';
+
+/** Supported report export formats. */
+export type ExportFormat = 'json' | 'markdown' | 'sarif';
+
+const EXPORT_META: Record<ExportFormat, { extension: string; filterLabel: string }> = {
+  json: { extension: 'json', filterLabel: 'DEVLOOM report (JSON)' },
+  markdown: { extension: 'md', filterLabel: 'DEVLOOM report (Markdown)' },
+  sarif: { extension: 'sarif', filterLabel: 'DEVLOOM report (SARIF 2.1.0)' },
+};
 
 /**
- * Exports the latest analysis result as a JSON or Markdown file.
+ * Exports the latest analysis result as a JSON, Markdown or SARIF file.
  * The user picks the destination through the native save dialog.
  */
-export async function exportReport(
-  analyzer: AnalyzerService,
-  format: 'json' | 'markdown',
-): Promise<void> {
+export async function exportReport(analyzer: AnalyzerService, format: ExportFormat): Promise<void> {
   const result = analyzer.result;
   const folder = vscode.workspace.workspaceFolders?.[0];
   if (result === undefined || folder === undefined) {
@@ -18,20 +25,31 @@ export async function exportReport(
     return;
   }
 
-  const content = format === 'json' ? buildJsonReport(result) : buildMarkdownReport(result);
-  const extension = format === 'json' ? 'json' : 'md';
+  const meta = EXPORT_META[format];
+  let content: string;
+  let unplaced = 0;
+  if (format === 'json') {
+    content = buildJsonReport(result);
+  } else if (format === 'sarif') {
+    const sarif = buildSarifReport(result);
+    content = sarif.sarif;
+    unplaced = sarif.unplaced;
+  } else {
+    content = buildMarkdownReport(result);
+  }
   const target = await vscode.window.showSaveDialog({
-    defaultUri: vscode.Uri.joinPath(folder.uri, `devloom-report.${extension}`),
-    filters:
-      format === 'json'
-        ? { 'DEVLOOM report (JSON)': ['json'] }
-        : { 'DEVLOOM report (Markdown)': ['md'] },
+    defaultUri: vscode.Uri.joinPath(folder.uri, `devloom-report.${meta.extension}`),
+    filters: { [meta.filterLabel]: [meta.extension] },
   });
   if (target === undefined) return;
 
   try {
     await vscode.workspace.fs.writeFile(target, new TextEncoder().encode(content));
-    void vscode.window.showInformationMessage(`Devloom: report saved to ${target.fsPath}`);
+    const note =
+      unplaced > 0
+        ? ` ${unplaced} workspace-level finding${unplaced === 1 ? '' : 's'} without a file path ${unplaced === 1 ? 'is' : 'are'} not included in SARIF.`
+        : '';
+    void vscode.window.showInformationMessage(`Devloom: report saved to ${target.fsPath}.${note}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     void vscode.window.showErrorMessage(`Devloom: could not write the report. ${message}`);

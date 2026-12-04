@@ -2,7 +2,7 @@
   "name": "devloom",
   "displayName": "DEVLOOM — Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes — read-only, privacy-first, zero runtime dependencies.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -63,6 +63,7 @@
     "onCommand:devloom.copyFix",
     "onCommand:devloom.exportReportJson",
     "onCommand:devloom.exportReportMarkdown",
+    "onCommand:devloom.exportReportSarif",
     "onCommand:devloom.aiConfigure",
     "onCommand:devloom.aiExplainFinding"
   ],
@@ -183,6 +184,13 @@
         "title": "Devloom: Export Report (Markdown)",
         "category": "Devloom",
         "icon": "$(markdown)",
+        "enablement": "devloom.hasResult"
+      },
+      {
+        "command": "devloom.exportReportSarif",
+        "title": "Devloom: Export Report (SARIF)",
+        "category": "Devloom",
+        "icon": "$(output)",
         "enablement": "devloom.hasResult"
       },
       {

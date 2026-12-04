@@ -92,6 +92,8 @@ const handlers: Record<CommandId, HandlerFactory> = {
   'devloom.exportReportJson': (_context, services) => () => exportReport(services.analyzer, 'json'),
   'devloom.exportReportMarkdown': (_context, services) => () =>
     exportReport(services.analyzer, 'markdown'),
+  'devloom.exportReportSarif': (_context, services) => () =>
+    exportReport(services.analyzer, 'sarif'),
   'devloom.aiConfigure': (_context, services) => () => configureApiKey(services),
   'devloom.aiExplainFinding': (_context, services) => async (arg) => {
     const finding = asFinding(arg);

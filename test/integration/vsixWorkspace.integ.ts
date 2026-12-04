@@ -19,6 +19,7 @@ const REQUIRED_COMMANDS = [
   'devloom.copyFix',
   'devloom.exportReportJson',
   'devloom.exportReportMarkdown',
+  'devloom.exportReportSarif',
 ];
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
