@@ -38,6 +38,9 @@ describe('analyzeWorkspace', () => {
       'deps.multiple-lockfiles',
       'deps.pm-mismatch',
       'deps.python-multiple-sources',
+      'deps.requirements-unpinned',
+      'deps.non-registry-deps',
+      'node.entry-missing',
       'env.gitignore-env',
       'env.example-missing',
       'env.example-out-of-sync',
@@ -53,6 +56,9 @@ describe('analyzeWorkspace', () => {
       'compose.env-file-missing',
       'compose.parse-failed',
       'container.dockerignore-missing',
+      'container.latest-tag',
+      'container.env-secret',
+      'container.add-url',
       'tsconfig.missing',
       'tsconfig.strict-off',
       'tsconfig.extends-missing',
@@ -66,11 +72,17 @@ describe('analyzeWorkspace', () => {
       'vcs.env-not-ignored',
       'vcs.dependencies-dir-not-ignored',
       'vcs.os-junk-tracked',
+      'vcs.lockfile-ignored',
+      'security.credential-file-tracked',
+      'security.npmrc-auth-token',
       'ci.config-missing',
+      'ci.secrets-in-workflow',
+      'ci.cache-hint',
       'repo.readme-missing',
       'repo.license-missing',
       'repo.editorconfig-missing',
       'repo.no-test-script',
+      'repo.readme-stub',
     ]);
     expect(result.context.trusted).toBe(true);
   });
@@ -105,7 +117,7 @@ describe('analyzeWorkspace', () => {
       'Detecting frameworks and scripts',
       'Running doctor checks',
     ]);
-    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(39);
+    expect(calls.filter((m) => m.startsWith('Running check '))).toHaveLength(51);
     expect(calls[calls.length - 1]).toBe('Analysis complete');
   });
 

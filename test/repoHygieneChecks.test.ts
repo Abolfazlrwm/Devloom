@@ -137,3 +137,51 @@ describe('repo.editorconfig-missing', () => {
     expect(await runCheck('repo.editorconfig-missing', notProject, new FakeFs())).toEqual([]);
   });
 });
+
+describe('repo.readme-stub', () => {
+  const setup = (readme: string | undefined) => {
+    const fs = new FakeFs();
+    fs.addFile('package.json', '{}');
+    const files = ['package.json'];
+    if (readme !== undefined) {
+      fs.addFile('README.md', readme);
+      files.push('README.md');
+    }
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files,
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(repoHygieneChecks.map((c) => [c.id, c] as const)).get('repo.readme-stub')!.run(ctx, fs);
+
+  it('infos on a stub README', async () => {
+    const { ctx, fs } = setup('# demo\n\nTODO\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'info', category: 'tooling', file: 'README.md' });
+    expect(findings[0].detail).toContain('characters of content');
+  });
+
+  it('passes a real README', async () => {
+    const { ctx, fs } = setup('# demo\n\n' + 'Real documentation lives here. '.repeat(20));
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('stays silent without a README', async () => {
+    const { ctx, fs } = setup(undefined);
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+});

@@ -137,4 +137,29 @@ export const repoHygieneChecks: readonly Check[] = [
       return [finding];
     },
   },
+  {
+    id: 'repo.readme-stub',
+    run: async (ctx, fs) => {
+      if (!isProjectShaped(ctx)) return Promise.resolve([]);
+      const readme = [...rootFiles(ctx)].find((f) => README.test(f));
+      if (readme === undefined) return Promise.resolve([]);
+      const content = await readTextFile(fs, readme, { maxChars: ctx.config.maxReadChars });
+      if (content === undefined) return Promise.resolve([]);
+      const meaningful = content.replace(/\s+/g, '').length;
+      if (meaningful >= 200) return Promise.resolve([]);
+      const finding: Finding = {
+        id: 'repo.readme-stub',
+        severity: 'info',
+        category: 'tooling',
+        title: 'The README is nearly empty',
+        detail: `"${readme}" carries ${meaningful} characters of content. A stub README makes the project look abandoned and leaves every new contributor guessing. Worth covering: what it does, install, a runnable example, and the license.`,
+        file: readme,
+        fix: {
+          description: 'Flesh the README out: purpose, install, usage, license.',
+          text: '# Project\n\nWhat it does, in two sentences.\n\n## Install\n\n## Usage\n\n## License',
+        },
+      };
+      return Promise.resolve([finding]);
+    },
+  },
 ];

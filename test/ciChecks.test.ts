@@ -126,7 +126,6 @@ describe('ci.config-missing', () => {
   });
 });
 
-
 describe('CI starter regression: the branches line', () => {
   it('emits valid YAML with [main] for Node projects', async () => {
     const ctx = makeCtx(['package.json']);
@@ -140,5 +139,127 @@ describe('CI starter regression: the branches line', () => {
     const findings = await runCheck(ctx);
     expect(findings[0].fix?.text).toContain('branches: [main]');
     expect(findings[0].fix?.text).not.toContain('branches: ain]');
+  });
+});
+
+describe('ci.secrets-in-workflow', () => {
+  const setup = (workflow: string) => {
+    const fs = new FakeFs();
+    fs.addFile('.github/workflows/ci.yml', workflow);
+    fs.addFile('package.json', '{}');
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: ['.github/workflows/ci.yml', 'package.json'],
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (id: string, ctx: ProjectContext, fs: FakeFs) =>
+    new Map(ciChecks.map((c) => [c.id, c] as const)).get(id)!.run(ctx, fs);
+
+  it('warns on literal step secrets and never echoes the value', async () => {
+    const { ctx, fs } = setup(
+      'name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n        env:\n          API_TOKEN: hunter2literal\n',
+    );
+    const findings = await run('ci.secrets-in-workflow', ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'warning', category: 'security', line: 9 });
+    expect(findings[0].detail).toContain('API_TOKEN');
+    expect(JSON.stringify(findings[0])).not.toContain('hunter2literal');
+    expect(findings[0].fix?.text).toContain('${{ secrets.API_TOKEN }}');
+  });
+
+  it('passes expression references, numbers and cache keys', async () => {
+    const { ctx, fs } = setup(
+      [
+        'name: CI',
+        'on: push',
+        'env:',
+        '  GLOBAL_FLAG: 1',
+        'jobs:',
+        '  build:',
+        '    runs-on: ubuntu-latest',
+        '    env:',
+        '      API_TOKEN: ${{ secrets.API_TOKEN }}',
+        '    steps:',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: 20',
+        '          cache: pnpm',
+        '      - uses: actions/cache@v4',
+        '        with:',
+        "          key: node-${{ hashFiles('pnpm-lock.yaml') }}",
+        '      - run: pnpm install',
+      ].join('\n') + '\n',
+    );
+    expect(await run('ci.secrets-in-workflow', ctx, fs)).toHaveLength(0);
+    expect(await run('ci.cache-hint', ctx, fs)).toHaveLength(0);
+  });
+
+  it('ignores unparseable workflow YAML', async () => {
+    const { ctx, fs } = setup('jobs:\n\t- broken\t\n');
+    expect(await run('ci.secrets-in-workflow', ctx, fs)).toHaveLength(0);
+  });
+});
+
+describe('ci.cache-hint', () => {
+  const setup = (workflow: string) => {
+    const fs = new FakeFs();
+    fs.addFile('.github/workflows/ci.yml', workflow);
+    fs.addFile('package.json', '{}');
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: ['.github/workflows/ci.yml', 'package.json'],
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(ciChecks.map((c) => [c.id, c] as const)).get('ci.cache-hint')!.run(ctx, fs);
+
+  it('hints when dependencies install without any cache', async () => {
+    const { ctx, fs } = setup(
+      'name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 20\n      - run: npm ci\n',
+    );
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'hint', category: 'tooling' });
+    expect(findings[0].fix?.text).toContain('cache: npm');
+  });
+
+  it('uses the pip flavor for python-only workflows', async () => {
+    const { ctx, fs } = setup(
+      'name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/setup-python@v5\n        with:\n          python-version: "3.12"\n      - run: pip install -r requirements.txt\n',
+    );
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].fix?.text).toContain('cache: pip');
+  });
+
+  it('stays silent without installs', async () => {
+    const { ctx, fs } = setup(
+      'name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n',
+    );
+    expect(await run(ctx, fs)).toHaveLength(0);
   });
 });

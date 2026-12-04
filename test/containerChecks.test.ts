@@ -109,3 +109,164 @@ describe('container.dockerignore-missing', () => {
     expect(await runCheck(ctx, new FakeFs())).toEqual([]);
   });
 });
+
+describe('container.latest-tag', () => {
+  const setup = (dockerfile: string) => {
+    const fs = new FakeFs();
+    fs.addFile('Dockerfile', dockerfile);
+    fs.addFile('package.json', '{}');
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: ['Dockerfile', 'package.json'],
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(containerChecks.map((c) => [c.id, c] as const))
+      .get('container.latest-tag')!
+      .run(ctx, fs);
+
+  it('warns on FROM without a tag', async () => {
+    const { ctx, fs } = setup('FROM node\nRUN npm ci\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({
+      severity: 'warning',
+      category: 'security',
+      file: 'Dockerfile',
+      line: 1,
+    });
+    expect(findings[0].detail).toContain('line 1: node');
+  });
+
+  it('warns on :latest and lists every offender line', async () => {
+    const { ctx, fs } = setup('FROM node:latest\nFROM alpine:latest AS deps\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detail).toContain('line 1: node:latest');
+    expect(findings[0].detail).toContain('line 2: alpine:latest');
+  });
+
+  it('passes pinned tags, digests and scratch', async () => {
+    const { ctx, fs } = setup(
+      'FROM node:20.18-bookworm-slim\nFROM python:3.12@sha256:abc AS base\nFROM scratch\n',
+    );
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('does not mistake a registry port for a tag', async () => {
+    const { ctx, fs } = setup('FROM localhost:5000/team/app:20\n');
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+
+  it('flags untagged images behind a registry port', async () => {
+    const { ctx, fs } = setup('FROM localhost:5000/team/app\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detail).toContain('line 1: localhost:5000/team/app');
+  });
+});
+
+describe('container.env-secret', () => {
+  const setup = (dockerfile: string) => {
+    const fs = new FakeFs();
+    fs.addFile('Dockerfile', dockerfile);
+    fs.addFile('package.json', '{}');
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: ['Dockerfile', 'package.json'],
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(containerChecks.map((c) => [c.id, c] as const))
+      .get('container.env-secret')!
+      .run(ctx, fs);
+
+  it('warns on KEY=value secrets and never echoes the value', async () => {
+    const { ctx, fs } = setup('FROM node:20\nENV DB_PASSWORD=sup3rs3cret\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'warning', category: 'security', line: 2 });
+    expect(findings[0].detail).toContain('DB_PASSWORD');
+    expect(JSON.stringify(findings[0])).not.toContain('sup3rs3cret');
+  });
+
+  it('parses the legacy two-token form without leaking', async () => {
+    // DB_PASSWORD matches the shared heuristic
+    const { ctx, fs } = setup('FROM node:20\nENV DB_PASSWORD hunter2\n');
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(JSON.stringify(findings[0])).not.toContain('hunter2');
+  });
+
+  it('passes variable references and benign keys', async () => {
+    const { ctx, fs } = setup(
+      'FROM node:20\nENV APP_ENV=production\nENV API_TOKEN=${VAULT_TOKEN}\n',
+    );
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+});
+
+describe('container.add-url', () => {
+  const setup = (dockerfile: string) => {
+    const fs = new FakeFs();
+    fs.addFile('Dockerfile', dockerfile);
+    fs.addFile('package.json', '{}');
+    const ctx: ProjectContext = {
+      root: '/w/demo',
+      workspaceName: 'demo',
+      files: ['Dockerfile', 'package.json'],
+      truncated: false,
+      config: { maxFiles: 1000, excluded: [], maxReadChars: 100_000 },
+      detections: {
+        languages: [],
+        packageManagers: [],
+        frameworks: [],
+        scripts: {},
+        additionalEcosystems: [],
+      },
+      trusted: true,
+    };
+    return { ctx, fs };
+  };
+  const run = (ctx: ProjectContext, fs: FakeFs) =>
+    new Map(containerChecks.map((c) => [c.id, c] as const)).get('container.add-url')!.run(ctx, fs);
+
+  it('infos on remote downloads with line numbers', async () => {
+    const { ctx, fs } = setup(
+      'FROM alpine:3.20\nADD https://example.com/tool.tar.gz /opt/tool.tar.gz\n',
+    );
+    const findings = await run(ctx, fs);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'info', category: 'tooling', line: 2 });
+    expect(findings[0].detail).toContain('cache');
+  });
+
+  it('passes local ADD and COPY', async () => {
+    const { ctx, fs } = setup('FROM alpine:3.20\nADD local.tar.gz /opt/\nCOPY . /app\n');
+    expect(await run(ctx, fs)).toHaveLength(0);
+  });
+});
