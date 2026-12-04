@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computeExitCode, main, parseArgs, type CliOptions } from '../src/cli/cli';
 import type { Finding } from '../src/core/types';
@@ -135,14 +137,16 @@ describe('main', () => {
       '--format',
       'json',
       '-o',
-      '/tmp/cli-test-report.json',
+      join(tmpdir(), 'devloom-cli-test-report.json'),
     ]);
     expect(code).toBe(1);
     expect(stderr).toContain('finding(s)');
     expect(stderr).toContain('score');
 
     const { readFileSync } = await import('node:fs');
-    const report = JSON.parse(readFileSync('/tmp/cli-test-report.json', 'utf8')) as {
+    const report = JSON.parse(
+      readFileSync(join(tmpdir(), 'devloom-cli-test-report.json'), 'utf8'),
+    ) as {
       summary: { total: number };
     };
     expect(report.summary.total).toBeGreaterThan(0);
@@ -161,14 +165,14 @@ describe('main', () => {
       '--format',
       'sarif',
       '-o',
-      '/tmp/cli-test.sarif',
+      join(tmpdir(), 'devloom-cli-test.sarif'),
       '--fail-on',
       'none',
     ]);
     expect(code).toBe(0);
     expect(stderr).toContain('need a file path for SARIF');
     const { readFileSync } = await import('node:fs');
-    const sarif = JSON.parse(readFileSync('/tmp/cli-test.sarif', 'utf8')) as {
+    const sarif = JSON.parse(readFileSync(join(tmpdir(), 'devloom-cli-test.sarif'), 'utf8')) as {
       version: string;
     };
     expect(sarif.version).toBe('2.1.0');
