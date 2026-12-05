@@ -4,6 +4,14 @@ All notable changes to DEVLOOM are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Docs
+
+- Align the supported security-fix line with package version 0.10.0 and
+  clarify that the doctor never edits workspace files (while exported reports
+  remain user-initiated writes).
+
 ## [0.10.0] — The Doctor's Full Sweep — 2026-12-04
 
 Twelve new checks join the doctor across six rounds — secrets, supply chain,
