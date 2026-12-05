@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   clarify that the doctor never edits workspace files (while exported reports
   remain user-initiated writes).
 - Correct the runtime dependency badge/metadata (`yaml` is the sole runtime dependency) and refresh the contributor test count from the latest CI run.
+- Raise the documented and CI Node.js baseline to 20.19, matching ESLint 10's declared engine requirement.
 
 ## [0.10.0] — The Doctor's Full Sweep — 2026-12-04
 

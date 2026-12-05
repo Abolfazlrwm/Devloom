@@ -238,7 +238,7 @@ Full policy: [SECURITY.md](SECURITY.md).
 
 ## Development
 
-Requires Node.js 18+ and pnpm 9.
+Requires Node.js 20.19+ and pnpm 9 (ESLint 10's minimum Node version).
 
 ```bash
 pnpm install --frozen-lockfile
