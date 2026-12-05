@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - Align the supported security-fix line with package version 0.10.0 and
   clarify that the doctor never edits workspace files (while exported reports
   remain user-initiated writes).
+- Correct the runtime dependency badge/metadata (`yaml` is the sole runtime dependency) and refresh the contributor test count from the latest CI run.
 
 ## [0.10.0] — The Doctor's Full Sweep — 2026-12-04
 

@@ -17,7 +17,7 @@ GitHub Code Scanning and a shareable single-file HTML dashboard.
 [![Release](https://img.shields.io/github/v/release/Abolfazlrwm/Devloom?include_prereleases)](https://github.com/Abolfazlrwm/Devloom/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![VS Code engine](https://img.shields.io/badge/VS_Code-1.85%2B-007ACC.svg)](https://code.visualstudio.com/)
-[![Runtime deps](https://img.shields.io/badge/runtime_deps-0-10b981.svg)](package.json)
+[![Runtime deps](https://img.shields.io/badge/runtime_deps-1-10b981.svg)](package.json)
 
 [Install](#install) · [What it checks](#what-it-checks) · [Run in CI](#run-in-ci) · [Commands](#commands) · [Security model](#security-model) · [Development](#development)
 

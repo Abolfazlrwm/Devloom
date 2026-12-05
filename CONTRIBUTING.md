@@ -21,7 +21,7 @@ Windows alike:
 pnpm lint         # ESLint, including the architecture guard
 pnpm format:check # Prettier
 pnpm typecheck    # TypeScript, strict mode
-pnpm test         # Vitest core suite (121 tests)
+pnpm test         # Vitest core suite (395 tests in the latest CI run)
 pnpm build        # esbuild bundle to dist/extension.js
 ```
 
