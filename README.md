@@ -9,7 +9,7 @@
 DEVLOOM scans your workspace, detects your stack, runs doctor checks for
 dependencies, environment hygiene, Django, TypeScript, Docker Compose,
 monorepo and repository health, and prescribes fixes you copy yourself. It
-never edits a file, never runs a shell command, and phones nobody home.
+never edits workspace files, never runs a shell command, and phones nobody home.
 Works in VS Code, in your terminal, and in CI — with SARIF output for
 GitHub Code Scanning and a shareable single-file HTML dashboard.
 
