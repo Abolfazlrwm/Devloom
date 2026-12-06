@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { FileReader } from '../core/types';
+import type { DirectoryEntry, FileReader } from '../core/types';
 
 /**
  * `FileReader` implementation backed by `vscode.workspace.fs`.
@@ -39,5 +39,23 @@ export class VsCodeFileReader implements FileReader {
   async list(path: string): Promise<string[]> {
     const entries = await vscode.workspace.fs.readDirectory(this.uri(path));
     return entries.map(([name]) => name);
+  }
+
+  /**
+   * Typed listing from a single `readDirectory`. VS Code reports links as
+   * `SymbolicLink` OR-ed with the target's type (`File` or `Directory`).
+   */
+  async listEntries(path: string): Promise<DirectoryEntry[]> {
+    const entries = await vscode.workspace.fs.readDirectory(this.uri(path));
+    return entries.map(([name, fileType]) => ({
+      name,
+      type:
+        (fileType & vscode.FileType.Directory) !== 0
+          ? 'directory'
+          : (fileType & vscode.FileType.File) !== 0
+            ? 'file'
+            : 'other',
+      symlink: (fileType & vscode.FileType.SymbolicLink) !== 0,
+    }));
   }
 }

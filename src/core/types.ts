@@ -20,11 +20,25 @@
  *   missing, is a directory, or cannot be read. It never rejects.
  * - `list` resolves the entry names of a directory and **rejects** when the
  *   path is not a directory (or cannot be read), mirroring `ENOTDIR`.
+ * - `listEntries` (optional) is `list` with the type of each entry. Readers
+ *   that can provide it cheaply should: the walker then needs one call per
+ *   directory instead of one per entry, and can refuse to descend into
+ *   symbolic links to directories (link loops, trees outside the workspace).
  */
 export interface FileReader {
   exists(path: string): Promise<boolean>;
   read(path: string): Promise<string | undefined>;
   list(path: string): Promise<string[]>;
+  listEntries?(path: string): Promise<DirectoryEntry[]>;
+}
+
+/** One typed entry of a directory listing (see `FileReader.listEntries`). */
+export interface DirectoryEntry {
+  name: string;
+  /** Type of the entry itself, or of the link target for symbolic links. */
+  type: 'file' | 'directory' | 'other';
+  /** True when the entry is a symbolic link (or a Windows junction). */
+  symlink: boolean;
 }
 
 /** Severity of a finding, ordered from most to least critical. */
