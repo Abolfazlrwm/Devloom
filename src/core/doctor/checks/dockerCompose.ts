@@ -1,12 +1,13 @@
 import { parse as parseYaml } from 'yaml';
 import { readTextFile } from '../../fs/read';
+import { dirnameOf, resolveWorkspacePath } from '../../fs/paths';
 import type { Check, Finding, ProjectContext } from '../../types';
 
 const COMPOSE_FILE = /(^|\/)(docker-)?compose([^/]*)\.(ya?ml)$/;
 
 /** Services that must never publish ports on all interfaces. */
 const INTERNAL_IMAGES =
-  /(postgres|mysql|mariadb|redis|memcached|mongo|clickhouse|elasticsearch| rabbitmq|mssql|cockroach)/i;
+  /(postgres|mysql|mariadb|redis|memcached|mongo|clickhouse|elasticsearch|rabbitmq|mssql|cockroach)/i;
 
 /** Environment variable names that look like credentials. */
 const SECRET_KEYS = /(password|passwd|secret|token|key|credential|passphrase)/i;
@@ -267,11 +268,12 @@ export const dockerComposeChecks: readonly Check[] = [
         if (parsed === null) continue;
         const services = parsed.services;
         if (services === undefined || typeof services !== 'object') continue;
-        const base = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+        const base = dirnameOf(file);
         for (const [name, service] of Object.entries(services)) {
           for (const ref of asEnvFiles(service?.env_file)) {
             if (!ref.required) continue;
-            const target = resolveFrom(base, ref.path);
+            const target = resolveWorkspacePath(base, ref.path);
+            if (target === undefined) continue; // outside the workspace: cannot verify
             if (ctx.files.includes(target)) continue;
             if (await fs.exists(target)) continue;
             findings.push({
@@ -318,17 +320,3 @@ export const dockerComposeChecks: readonly Check[] = [
     },
   },
 ];
-
-function resolveFrom(base: string, ref: string): string {
-  const parts = `${base ? `${base}/` : ''}${ref}`;
-  const stack: string[] = [];
-  for (const segment of parts.split('/')) {
-    if (segment === '.' || segment === '') continue;
-    if (segment === '..') {
-      stack.pop();
-      continue;
-    }
-    stack.push(segment);
-  }
-  return stack.join('/');
-}

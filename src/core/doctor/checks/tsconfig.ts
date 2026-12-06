@@ -1,4 +1,5 @@
 import { readTextFile } from '../../fs/read';
+import { dirnameOf, resolveWorkspacePath } from '../../fs/paths';
 import { parseJsonc } from '../jsonc';
 import type { Check, Finding, ProjectContext, FileReader } from '../../types';
 
@@ -70,26 +71,13 @@ function extendsCandidates(ref: string, fromFile: string): { local: string[]; ex
   if (!ref.startsWith('./') && !ref.startsWith('../')) {
     return { local: [], external: true };
   }
-  const base = fromFile.includes('/') ? fromFile.slice(0, fromFile.lastIndexOf('/')) : '';
-  const joined = resolveRelative(base, ref);
+  const joined = resolveWorkspacePath(dirnameOf(fromFile), ref);
+  // A reference that leaves the workspace cannot be read or verified.
+  if (joined === undefined) return { local: [], external: true };
   const local = ref.endsWith('.json')
     ? [joined, `${joined}/tsconfig.json`]
     : [`${joined}.json`, `${joined}/tsconfig.json`];
   return { local, external: false };
-}
-
-function resolveRelative(base: string, ref: string): string {
-  const parts = (base ? `${base}/` : '') + ref;
-  const stack: string[] = [];
-  for (const segment of parts.split('/')) {
-    if (segment === '.' || segment === '') continue;
-    if (segment === '..') {
-      stack.pop();
-      continue;
-    }
-    stack.push(segment);
-  }
-  return stack.join('/');
 }
 
 /**
@@ -285,10 +273,11 @@ export const tsconfigChecks: readonly Check[] = [
         const { value } = parseJsonc(content);
         if (value === undefined) continue;
         const cfg = value as TsConfig;
-        const base = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '';
+        const base = dirnameOf(file);
         for (const pattern of asStringArray(cfg.include)) {
           if (pattern.includes('*') || pattern.includes('?')) continue; // globs may match later
-          const target = resolveRelative(base, pattern);
+          const target = resolveWorkspacePath(base, pattern);
+          if (target === undefined) continue; // outside the workspace: cannot verify
           const candidates = [target, `${target}.ts`, `${target}/index.ts`];
           let found = false;
           for (const candidate of candidates) {
