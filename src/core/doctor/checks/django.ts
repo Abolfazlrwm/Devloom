@@ -1,4 +1,5 @@
 import { readTextFile } from '../../fs/read';
+import { shellQuote } from '../../shell';
 import type { Check, Finding, FileReader, ProjectContext } from '../../types';
 
 const SETTINGS_FILE = /(^|\/)settings\.py$/;
@@ -183,7 +184,7 @@ export const djangoChecks: readonly Check[] = [
           file,
           fix: {
             description: 'Generate the initial migrations for this app.',
-            text: `python manage.py makemigrations ${appName}`,
+            text: `python manage.py makemigrations ${shellQuote(appName)}`,
           },
         });
       }

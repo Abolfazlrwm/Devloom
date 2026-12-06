@@ -1,4 +1,5 @@
 import { readTextFile } from '../../fs/read';
+import { shellQuote } from '../../shell';
 import type { Check, Finding } from '../../types';
 
 /**
@@ -50,7 +51,7 @@ export const securityChecks: readonly Check[] = [
             file,
             fix: {
               description: 'Rotate the key, remove the file from git, and ignore its kind.',
-              text: `git rm --cached "${file}"\n# Then rotate the credential everywhere it is used,\n# add the file pattern to .gitignore, and commit the removal.`,
+              text: `git rm --cached -- ${shellQuote(file)}\n# Then rotate the credential everywhere it is used,\n# add the file pattern to .gitignore, and commit the removal.`,
             },
           });
           continue;
@@ -67,7 +68,7 @@ export const securityChecks: readonly Check[] = [
             fix: {
               description:
                 'Verify the file; if it is a private key, rotate it and remove it from git.',
-              text: `head -1 "${file}"   # "-----BEGIN ... PRIVATE KEY-----" means rotate and remove`,
+              text: `head -n 1 -- ${shellQuote(file)}   # "-----BEGIN ... PRIVATE KEY-----" means rotate and remove`,
             },
           });
           continue;
@@ -82,7 +83,7 @@ export const securityChecks: readonly Check[] = [
           file,
           fix: {
             description: 'Rotate the credential, remove the file from git, and ignore its kind.',
-            text: `git rm --cached "${file}"\n# Then rotate the credential everywhere it is used,\n# add the file pattern to .gitignore, and commit the removal.`,
+            text: `git rm --cached -- ${shellQuote(file)}\n# Then rotate the credential everywhere it is used,\n# add the file pattern to .gitignore, and commit the removal.`,
           },
         });
       }

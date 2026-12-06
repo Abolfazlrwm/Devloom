@@ -1,5 +1,6 @@
 import { parsePackageJson } from '../../analyzer/packageJson';
 import { readTextFile } from '../../fs/read';
+import { shellQuote } from '../../shell';
 import type { Check, Finding, FileReader, ProjectContext } from '../../types';
 
 const NODE_LOCKFILES = ['pnpm-lock.yaml', 'package-lock.json', 'npm-shrinkwrap.json', 'yarn.lock'];
@@ -278,7 +279,7 @@ export const dependencyChecks: readonly Check[] = [
         ...(firstLine === undefined ? {} : { line: firstLine }),
         fix: {
           description: 'Pin them to registry versions — or a full commit SHA for git deps.',
-          text: `npm pkg set "${first.section}.${first.name}=<exact version or ^range>"`,
+          text: `npm pkg set ${shellQuote(`${first.section}.${first.name}=<exact version or ^range>`)}`,
         },
       };
       return [finding];

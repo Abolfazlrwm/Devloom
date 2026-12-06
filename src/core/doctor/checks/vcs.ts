@@ -1,6 +1,7 @@
 import { parseGitignore, isGitIgnored, type GitignorePattern } from '../gitignore';
 import { appendIgnoreBlock } from '../ignoreFix';
 import { readTextFile } from '../../fs/read';
+import { shellQuote } from '../../shell';
 import type { Check, Finding, FileReader, ProjectContext } from '../../types';
 
 /**
@@ -252,7 +253,7 @@ export const vcsChecks: readonly Check[] = [
           file,
           fix: {
             description: `Remove the ignore rule so ${file} gets committed.`,
-            text: `git check-ignore -v ${file}   # find the rule, delete it, then: git add ${file}`,
+            text: `git check-ignore -v -- ${shellQuote(file)}   # find the rule, delete it, then: git add -- ${shellQuote(file)}`,
             preview: {
               file: '.gitignore',
               before: patterns.raw,
