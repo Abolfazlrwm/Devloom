@@ -10,13 +10,14 @@ the doctor to any pipeline in three steps.
 node dist/cli.js analyze [path] [options]
 ```
 
-| Option             | Values                                     | Default    |
-| ------------------ | ------------------------------------------ | ---------- |
-| `--format, -f`     | `markdown`, `json`, `sarif`, `overview`    | `markdown` |
-| `--output, -o`     | a file path (stdout otherwise)             | —          |
-| `--fail-on`        | `error`, `warning`, `info`, `hint`, `none` | `error`    |
-| `--max-files`      | positive integer                           | core limit |
-| `--max-read-chars` | positive integer                           | core limit |
+| Option             | Values                                          | Default    |
+| ------------------ | ----------------------------------------------- | ---------- |
+| `--format, -f`     | `markdown`, `json`, `sarif`, `overview`, `html` | `markdown` |
+| `--output, -o`     | a file path (stdout otherwise)                  | —          |
+| `--fail-on`        | `error`, `warning`, `info`, `hint`, `none`      | `error`    |
+| `--baseline, -b`   | an earlier DEVLOOM JSON report                  | —          |
+| `--max-files`      | positive integer                                | core limit |
+| `--max-read-chars` | positive integer                                | core limit |
 
 Exit codes: `0` clean (below the threshold) · `1` findings at/above the
 threshold · `2` usage error or crash. A human-readable summary (counts,
@@ -25,6 +26,37 @@ health score, SARIF notes) always goes to stderr, the report to stdout or
 
 The analysis is read-only by contract and honors a committed
 [`.devloomrc.json`](../README.md#configuration) exactly like the extension.
+
+## Adopting DEVLOOM on an existing codebase (baselines)
+
+A mature repository usually starts with findings nobody can fix in one go,
+and a gate that is red from day one tends to be switched off. A baseline
+records today's findings so CI fails only on **new** ones:
+
+```bash
+# Once: record the current state and commit it.
+node dist/cli.js analyze . --format json -o devloom-baseline.json --fail-on none
+git add devloom-baseline.json
+
+# In CI: only findings missing from the baseline count toward --fail-on.
+node dist/cli.js analyze . --baseline devloom-baseline.json --fail-on warning
+```
+
+How matching works:
+
+- A finding is identified by its check id, folder, file and title. Line
+  numbers are ignored, so unrelated edits that move a finding do not make
+  it "new".
+- Matching is one-for-one: if the baseline holds one instance of a finding
+  and the current run has two, one of them is new.
+- Reports still contain **every** finding; the baseline only changes the
+  verdict. stderr summarizes `N new, M known, K resolved` and lists each
+  new finding.
+- An unreadable or malformed baseline (or a SARIF file passed by mistake)
+  is a usage error (exit `2`), never a silent pass.
+
+Regenerate the baseline whenever you fix findings, so "resolved" entries
+do not linger and mask a regression later.
 
 ## GitHub Actions: report + fail the build
 

@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path';
-import { stat, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { analyzeWorkspace } from '../core/analyzer/analyze';
+import { compareWithBaseline, parseBaseline, type Baseline } from '../core/report/baseline';
 import { buildHtmlReport } from '../core/report/html';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
@@ -20,6 +21,7 @@ import { NodeFileReader } from './nodeFileReader';
  *
  *   node dist/cli.js analyze . --format sarif --output devloom.sarif
  *   node dist/cli.js analyze ./my-app --format markdown --fail-on warning
+ *   node dist/cli.js analyze . --baseline devloom-baseline.json   # fail on new findings only
  *
  * Exit codes: 0 = below the failure threshold, 1 = findings at/above the
  * threshold, 2 = usage error or crash.
@@ -37,6 +39,8 @@ export interface CliOptions {
   format: ReportFormat;
   output?: string;
   failOn: FailOn;
+  /** Path of an earlier JSON report; only findings missing from it fail the run. */
+  baseline?: string;
   maxFiles?: number;
   maxReadChars?: number;
 }
@@ -82,6 +86,14 @@ export function parseArgs(argv: readonly string[]): ParsedCli {
         return { error: '--output needs a file path' };
       }
       options.output = next;
+      i += 1;
+      continue;
+    }
+    if (arg === '--baseline' || arg === '-b') {
+      if (next === undefined || next.startsWith('-')) {
+        return { error: '--baseline needs the path of a DEVLOOM JSON report' };
+      }
+      options.baseline = next;
       i += 1;
       continue;
     }
@@ -143,6 +155,7 @@ function usage(): string {
     '  --format, -f <markdown|json|sarif|overview|html>   Report format (default: markdown)',
     '  --output, -o <file>                           Write the report to a file instead of stdout',
     '  --fail-on <error|warning|info|hint|none>      Exit 1 when findings at/above this severity exist (default: error)',
+    '  --baseline, -b <report.json>                  Only findings missing from this earlier JSON report count toward --fail-on',
     '  --max-files <n>                               Override the scan file limit',
     '  --max-read-chars <n>                          Override the per-file read limit',
     '  --help, -h                                    Show this help',
@@ -177,7 +190,31 @@ function render(result: AnalysisResult, format: ReportFormat): RenderedReport {
   }
 }
 
+/** Loads and validates a baseline; a message string means "usage error". */
+async function loadBaseline(path: string): Promise<Baseline | string> {
+  let text: string;
+  try {
+    text = await readFile(path, 'utf8');
+  } catch {
+    return `cannot read baseline: ${resolve(path)}`;
+  }
+  const parsed = parseBaseline(text);
+  return 'error' in parsed ? `invalid baseline ${resolve(path)}: ${parsed.error}` : parsed.baseline;
+}
+
 async function run(options: CliOptions): Promise<number> {
+  // Validate the baseline before spending time on the analysis, and never
+  // fall back to "no baseline": a typo must not silently change the verdict.
+  let baseline: Baseline | undefined;
+  if (options.baseline !== undefined) {
+    const loaded = await loadBaseline(options.baseline);
+    if (typeof loaded === 'string') {
+      process.stderr.write(`devloom: ${loaded}\n`);
+      return 2;
+    }
+    baseline = loaded;
+  }
+
   const root = resolve(options.path);
   const rootStat = await stat(root).catch(() => undefined);
   if (rootStat === undefined) {
@@ -223,13 +260,28 @@ async function run(options: CliOptions): Promise<number> {
     report.unplaced !== undefined && report.unplaced > 0
       ? ` (${report.unplaced} workspace-level finding${report.unplaced === 1 ? '' : 's'} need a file path for SARIF and are not included)`
       : '';
+  const comparison =
+    baseline === undefined ? undefined : compareWithBaseline(result.findings, baseline);
+  const baselineNote =
+    comparison === undefined
+      ? ''
+      : ` — baseline: ${comparison.newFindings.length} new, ${comparison.known} known, ${comparison.resolved} resolved`;
   process.stderr.write(
     `devloom ${result.context.workspaceName}: ${result.findings.length} finding(s) — ` +
       `${summaryParts.join(', ')} — score ${health.score}/100 (${health.grade})` +
-      `${locationNote}\n`,
+      `${baselineNote}${locationNote}\n`,
   );
+  if (comparison !== undefined) {
+    for (const finding of comparison.newFindings) {
+      const where =
+        finding.file === undefined
+          ? ''
+          : ` (${finding.file}${finding.line === undefined ? '' : `:${finding.line}`})`;
+      process.stderr.write(`  new ${finding.severity}: ${finding.title}${where}\n`);
+    }
+  }
 
-  return computeExitCode(result.findings, options.failOn);
+  return computeExitCode(comparison?.newFindings ?? result.findings, options.failOn);
 }
 
 /** Entry point; executed by bin.ts, tested directly in the unit suite. */

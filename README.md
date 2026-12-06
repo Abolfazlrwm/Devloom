@@ -149,7 +149,12 @@ core — the identical doctor, no editor required:
 node dist/cli.js analyze . --format markdown                 # human report
 node dist/cli.js analyze . --format sarif -o devloom.sarif   # for Code Scanning
 node dist/cli.js analyze . --fail-on warning                 # exit 1 on warnings+
+node dist/cli.js analyze . --baseline devloom-baseline.json  # fail on new findings only
 ```
+
+Adopting the doctor on an existing codebase? Commit a JSON report as a
+baseline and CI fails only on findings that are not in it — see
+[baselines in docs/ci.md](docs/ci.md#adopting-devloom-on-an-existing-codebase-baselines).
 
 Upload the SARIF file with `github/codeql-action/upload-sarif@v3` and every
 finding becomes a code-scanning alert, rule = finding id. This repository

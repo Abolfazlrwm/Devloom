@@ -148,7 +148,12 @@ code --install-extension devloom-*.vsix
 node dist/cli.js analyze . --format markdown                 # گزارش متنی
 node dist/cli.js analyze . --format sarif -o devloom.sarif   # برای Code Scanning
 node dist/cli.js analyze . --fail-on warning                 # کد خروج ۱ برای warning به بالا
+node dist/cli.js analyze . --baseline devloom-baseline.json  # فقط یافته‌های جدید شکست می‌دهند
 ```
+
+می‌خواهید دکتر را روی یک پروژهٔ موجود به کار بگیرید؟ یک گزارش JSON را به‌عنوان
+baseline کامیت کنید تا CI فقط روی یافته‌هایی شکست بخورد که در آن نیستند — جزئیات در
+[بخش baseline در docs/ci.md](docs/ci.md#adopting-devloom-on-an-existing-codebase-baselines).
 
 فایل SARIF را با `github/codeql-action/upload-sarif@v3` آپلود کنید تا هر
 یافته به یک alert در code scanning تبدیل شود (rule = شناسهٔ یافته). این
