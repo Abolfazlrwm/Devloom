@@ -23,7 +23,10 @@ export interface AiExplainRequest {
 export interface AiProviderCallOptions {
   apiKey: string;
   model: string;
+  /** Caller cancellation (e.g. the user dismissing the progress toast). */
   signal?: AbortSignal;
+  /** Upper bound for the whole request; defaults to 30 seconds. */
+  timeoutMs?: number;
 }
 
 /**

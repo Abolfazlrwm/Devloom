@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHtmlReport, escapeHtml } from '../src/core/report/html';
+import { REPORT_CSP, buildHtmlReport, escapeHtml } from '../src/core/report/html';
 import { DEVLOOM_VERSION } from '../src/core/report/meta';
 import type {
   AnalysisResult,
@@ -91,6 +91,15 @@ describe('buildHtmlReport — document shape', () => {
     expect(html).not.toContain('https://');
     expect(html).not.toContain('src=');
     expect(html).not.toContain('href=');
+  });
+
+  it('declares a restrictive Content-Security-Policy in the head', () => {
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(head).toContain(`<meta http-equiv="Content-Security-Policy" content="${REPORT_CSP}">`);
+    expect(REPORT_CSP).toContain("default-src 'none'");
+    expect(REPORT_CSP).not.toContain('script-src');
+    // The policy must precede any content it governs.
+    expect(head.indexOf('Content-Security-Policy')).toBeLessThan(head.indexOf('<style>'));
   });
 
   it('is deterministic for the same result', () => {

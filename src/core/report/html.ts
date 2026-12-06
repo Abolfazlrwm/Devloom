@@ -42,6 +42,13 @@ function scoreColor(score: number): string {
   return '#f85149';
 }
 
+/**
+ * Content-Security-Policy of the HTML report: inline styles only (the
+ * report ships its CSS inline), data: images, nothing else.
+ */
+export const REPORT_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+
 /** Escapes a dynamic value for safe interpolation into HTML text or attributes. */
 export function escapeHtml(value: string): string {
   return value
@@ -241,6 +248,10 @@ export function buildHtmlReport(result: AnalysisResult): string {
     '<html lang="en">',
     '<head>',
     '<meta charset="utf-8">',
+    // Defense in depth: the report is static and every value is escaped,
+    // but it is a file people open from disk and attach to tickets. The
+    // policy forbids scripts, external fetches, forms and <base> outright.
+    `<meta http-equiv="Content-Security-Policy" content="${REPORT_CSP}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>DEVLOOM Report — ${escapeHtml(context.workspaceName)}</title>`,
     `<style>${STYLES}</style>`,

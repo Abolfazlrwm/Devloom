@@ -84,4 +84,63 @@ describe('openAiProvider', () => {
       openAiProvider.explainFinding(request, { apiKey: 'k', model: 'm' }),
     ).rejects.toThrow('empty explanation');
   });
+
+  it('explains common http statuses without echoing the response body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 429,
+        json: async () => ({ error: { message: 'key sk-abc...xyz over quota' } }),
+      }),
+    );
+    const failure = openAiProvider.explainFinding(request, { apiKey: 'k', model: 'm' });
+    await expect(failure).rejects.toThrow('status 429 (rate limit or quota exceeded)');
+    await expect(failure).rejects.not.toThrow('sk-abc');
+  });
+
+  it('times out a stalled request with an explanatory error', async () => {
+    // A fetch that never settles until its signal aborts, like a dead socket.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => {
+              const abort = new Error('aborted');
+              abort.name = 'AbortError';
+              reject(abort);
+            });
+          }),
+      ),
+    );
+    await expect(
+      openAiProvider.explainFinding(request, { apiKey: 'k', model: 'm', timeoutMs: 20 }),
+    ).rejects.toThrow('timed out after 20ms');
+  });
+
+  it('keeps caller cancellation as an AbortError (shown as "cancelled")', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => {
+              const abort = new Error('aborted');
+              abort.name = 'AbortError';
+              reject(abort);
+            });
+          }),
+      ),
+    );
+    const controller = new AbortController();
+    const pending = openAiProvider.explainFinding(request, {
+      apiKey: 'k',
+      model: 'm',
+      signal: controller.signal,
+      timeoutMs: 10_000,
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
 });
