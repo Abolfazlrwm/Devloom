@@ -32,6 +32,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: pnpm audit --audit-level high
+
       - name: Lint
         run: pnpm lint
 
