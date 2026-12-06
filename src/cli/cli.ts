@@ -1,6 +1,5 @@
 import { basename, resolve } from 'node:path';
-import { existsSync, writeFile } from 'node:fs';
-import { promisify } from 'node:util';
+import { stat, writeFile } from 'node:fs/promises';
 import { analyzeWorkspace } from '../core/analyzer/analyze';
 import { buildHtmlReport } from '../core/report/html';
 import { buildJsonReport } from '../core/report/json';
@@ -180,8 +179,15 @@ function render(result: AnalysisResult, format: ReportFormat): RenderedReport {
 
 async function run(options: CliOptions): Promise<number> {
   const root = resolve(options.path);
-  if (!existsSync(root)) {
+  const rootStat = await stat(root).catch(() => undefined);
+  if (rootStat === undefined) {
     process.stderr.write(`devloom: no such folder: ${root}\n`);
+    return 2;
+  }
+  if (!rootStat.isDirectory()) {
+    // Analyzing a file would "succeed" with zero findings and exit 0 —
+    // a silent false pass in CI. Refuse it as a usage error instead.
+    process.stderr.write(`devloom: not a folder: ${root}\n`);
     return 2;
   }
 
@@ -200,7 +206,7 @@ async function run(options: CliOptions): Promise<number> {
   if (options.output === undefined) {
     process.stdout.write(report.text);
   } else {
-    await promisify(writeFile)(options.output, report.text, 'utf8');
+    await writeFile(options.output, report.text, 'utf8');
   }
 
   const failedChecks = result.checkResults.filter((check) => check.error !== undefined).length;
@@ -243,5 +249,14 @@ export async function main(argv: readonly string[]): Promise<number> {
     process.stdout.write(`devloom ${DEVLOOM_VERSION}\n`);
     return 0;
   }
-  return run(options);
+  try {
+    return await run(options);
+  } catch (error) {
+    // Exit 1 means "findings at/above the threshold"; a crash (unwritable
+    // --output, unexpected I/O error, ...) must never be mistaken for a
+    // verdict, so it maps to the documented exit code 2.
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`devloom: analysis failed: ${message}\n`);
+    return 2;
+  }
 }

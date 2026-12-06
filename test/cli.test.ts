@@ -130,6 +130,29 @@ describe('main', () => {
     expect(stderr).toContain('no such folder');
   });
 
+  it('exits 2 when the path is a file, not a folder (regression: silent clean pass)', async () => {
+    const code = await main(['analyze', 'package.json', '--fail-on', 'hint']);
+    expect(code).toBe(2);
+    expect(stderr).toContain('not a folder');
+    expect(stdout).toBe('');
+  });
+
+  it('exits 2, not 1, when the report cannot be written (regression: crash read as findings)', async () => {
+    const unwritable = join(tmpdir(), 'devloom-no-such-dir', 'nested', 'report.json');
+    const code = await main([
+      'analyze',
+      'test/fixtures/plain',
+      '--format',
+      'json',
+      '-o',
+      unwritable,
+      '--fail-on',
+      'none',
+    ]);
+    expect(code).toBe(2);
+    expect(stderr).toContain('devloom: analysis failed:');
+  }, 30000);
+
   it('analyzes a fixture and fails on findings at the threshold', async () => {
     const code = await main([
       'analyze',
