@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { RefreshScheduler } from '../core/refreshScheduler';
 import type { AnalyzerService } from './analyzerService';
 
 /**
@@ -11,7 +12,8 @@ import type { AnalyzerService } from './analyzerService';
  * Deliberately conservative:
  * - only fires after the user has run an analysis at least once,
  * - debounces bursts (saves, checkouts, installs) for two seconds,
- * - never queues on top of a running analysis,
+ * - never stacks on a running analysis — a change made meanwhile is
+ *   retried once that analysis finishes, so the verdict never goes stale,
  * - skips churn inside dependency and build directories,
  * - silent mode: window progress instead of a notification, no toast.
  * Toggleable through `devloom.analyze.autoRefresh`.
@@ -49,9 +51,14 @@ const DEBOUNCE_MS = 2000;
 export class AutoRefreshWatcher implements vscode.Disposable {
   private readonly watcher: vscode.FileSystemWatcher;
   private readonly listeners: vscode.Disposable[] = [];
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly scheduler: RefreshScheduler;
 
   constructor(private readonly analyzer: AnalyzerService) {
+    this.scheduler = new RefreshScheduler({
+      delayMs: DEBOUNCE_MS,
+      isBusy: () => this.analyzer.isRunning,
+      run: () => this.refresh(),
+    });
     this.watcher = vscode.workspace.createFileSystemWatcher(WATCH_GLOB);
     for (const event of [
       this.watcher.onDidChange,
@@ -64,11 +71,7 @@ export class AutoRefreshWatcher implements vscode.Disposable {
 
   private onTouched(uri: vscode.Uri): void {
     if (!this.isRelevant(uri)) return;
-    if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = setTimeout(() => {
-      this.timer = undefined;
-      void this.refresh();
-    }, DEBOUNCE_MS);
+    this.scheduler.request();
   }
 
   /** Cheap pre-filter: skip churn inside dependency and build trees. */
@@ -84,16 +87,16 @@ export class AutoRefreshWatcher implements vscode.Disposable {
       .getConfiguration('devloom')
       .get<boolean>('analyze.autoRefresh', true);
     if (!enabled) return;
-    // Only refresh once the user has actually asked for a verdict, and
-    // never stack on a running analysis.
-    if (this.analyzer.result === undefined || this.analyzer.isRunning) return;
+    // Only refresh once the user has actually asked for a verdict. A busy
+    // analyzer is handled by the scheduler, which retries instead.
+    if (this.analyzer.result === undefined) return;
     const folders = vscode.workspace.workspaceFolders ?? [];
     if (folders.length === 0) return;
     await this.analyzer.analyze(folders, vscode.workspace.isTrusted, { silent: true });
   }
 
   dispose(): void {
-    if (this.timer !== undefined) clearTimeout(this.timer);
+    this.scheduler.dispose();
     for (const listener of this.listeners) listener.dispose();
     this.watcher.dispose();
   }
