@@ -1,7 +1,9 @@
 name: Release
 
 # Publishing a tag (v*) runs the full verification matrix, packages the VSIX
-# and attaches it to a GitHub Release with auto-generated notes.
+# and attaches it to a GitHub Release. The release body is the matching
+# CHANGELOG.md section (followed by GitHub's auto-generated PR list); the tag
+# must equal the package.json version or the release stops before publishing.
 
 on:
   push:
@@ -37,8 +39,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Audit dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: pnpm audit --audit-level high
+
       - name: Lint
         run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
 
       - name: Typecheck
         run: pnpm typecheck
@@ -71,6 +80,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Release notes from CHANGELOG.md
+        run: node scripts/release-notes.mjs "${{ github.ref_name }}" > RELEASE_NOTES.md
+
       - name: Package extension
         run: pnpm vsix
 
@@ -79,6 +91,7 @@ jobs:
         with:
           name: DEVLOOM ${{ github.ref_name }} — Workspace Doctor
           files: devloom-*.vsix
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           draft: false
           prerelease: false

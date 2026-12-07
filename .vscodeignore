@@ -20,3 +20,4 @@ pnpm-lock.yaml
 devloom-*.vsix
 **/*.map
 **/*.test.*
+RELEASE_NOTES.md

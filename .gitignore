@@ -7,3 +7,4 @@ coverage/
 Thumbs.db
 .vscode-test/
 test/integration/out/
+RELEASE_NOTES.md
