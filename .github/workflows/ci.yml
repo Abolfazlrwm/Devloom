@@ -46,7 +46,20 @@ jobs:
         run: pnpm typecheck
 
       - name: Test
+        if: matrix.os != 'ubuntu-latest'
         run: pnpm test
+
+      - name: Test with coverage
+        if: matrix.os == 'ubuntu-latest'
+        run: pnpm test:coverage
+
+      - name: Upload coverage report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: coverage/
+          if-no-files-found: ignore
 
       - name: Build
         run: pnpm build

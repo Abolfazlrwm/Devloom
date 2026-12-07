@@ -9,6 +9,29 @@ updates:
       prefix: 'chore(deps)'
     labels:
       - dependencies
+    # One PR for routine dev-tooling bumps instead of one per package.
+    groups:
+      dev-tooling:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Type packages describe the *minimum supported runtime*, not the
+      # latest one. engines.vscode is ^1.85.0, whose extension host runs
+      # Node 18: newer typings would let code compile against APIs that do
+      # not exist there. Bump these together with engines.vscode only.
+      - dependency-name: '@types/vscode'
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # vitest/vite majors beyond the current line require Node >= 22.12;
+      # CI and releases run on Node 20.19.
+      - dependency-name: 'vitest'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@vitest/coverage-v8'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'vite'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
