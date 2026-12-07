@@ -241,7 +241,7 @@ baseline کامیت کنید تا CI فقط روی یافته‌هایی شکس�
 
 ## توسعه
 
-نیازمند Node.js نسخهٔ ۱۸ به بالا و pnpm 9.
+نیازمند Node.js نسخهٔ 20.19 به بالا و pnpm 9 (حداقل نسخهٔ موردنیاز ESLint 10 و Vite 7).
 
 ```bash
 pnpm install --frozen-lockfile
@@ -249,6 +249,7 @@ pnpm lint         # eslint شامل نگهبان معماری (هیچ vscode د�
 pnpm format:check # prettier
 pnpm typecheck    # tsc --noEmit در حالت strict
 pnpm test         # سوئیت core با vitest (fixtures + تست‌های معماری)
+pnpm test:coverage # همان سوئیت با پوشش v8 و آستانه‌های اجباری
 pnpm build        # باندل esbuild به dist/
 pnpm vsix         # بسته‌بندی .vsix آمادهٔ انتشار
 pnpm test:vsix    # اجرای VSIX بسته‌بندی‌شده داخل VS Code واقعی (چندپوشه‌ای هم)

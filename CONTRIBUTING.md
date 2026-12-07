@@ -21,7 +21,8 @@ Windows alike:
 pnpm lint         # ESLint, including the architecture guard
 pnpm format:check # Prettier
 pnpm typecheck    # TypeScript, strict mode
-pnpm test         # Vitest core suite (395 tests in the latest CI run)
+pnpm test         # Vitest core suite (448 tests in the latest run)
+pnpm test:coverage # the same suite with coverage thresholds (CI runs this)
 pnpm build        # esbuild bundle to dist/extension.js
 ```
 
@@ -35,6 +36,12 @@ Before committing, run `pnpm format` so formatting stays canonical.
 - `src/vscode` contains all VS Code glue (commands, tree view, services).
 - Security rules (read-only analysis, `.env` names only, no telemetry) apply
   to every change. See [SECURITY.md](SECURITY.md).
+- Workspace content is untrusted input. Any path, name or value from the
+  analyzed workspace that ends up in a copyable fix _command_ must go through
+  `shellQuote` (`src/core/shell.ts`), and option parsing must be ended with
+  `--` where the tool supports it. References read from files (`extends`,
+  `env_file`, ...) are resolved with `resolveWorkspacePath`
+  (`src/core/fs/paths.ts`), which refuses to leave the workspace root.
 - Command ids/titles live in `src/core/commands.ts` and are kept in sync with
   `package.json` by `test/commands.test.ts`.
 

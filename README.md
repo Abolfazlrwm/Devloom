@@ -251,6 +251,7 @@ pnpm lint         # eslint, incl. architecture guard (no vscode in src/core)
 pnpm format:check # prettier
 pnpm typecheck    # tsc --noEmit, strict mode
 pnpm test         # vitest core suite (fixtures + architecture tests)
+pnpm test:coverage # same suite with v8 coverage and enforced thresholds
 pnpm build        # esbuild bundle to dist/extension.js
 pnpm vsix         # package a release-ready .vsix
 pnpm test:vsix    # run the packaged VSIX inside a real VS Code (see below)
@@ -267,7 +268,9 @@ Windows CI.
 real VS Code with the packaged extension bits, installs the `.vsix` through
 the editor's own CLI, opens the workspace (two or more directories open a
 multi-root workspace), runs `Devloom: Analyze Workspace` and asserts on the
-published result. v0.2.0 was validated this way against real open-source
+published result. It runs on Linux, macOS and Windows (on Windows the
+runner launches the editor CLI without a shell, so paths with spaces work).
+v0.2.0 was validated this way against real open-source
 projects: a rendered cookiecutter-django app, MDN's locallibrary tutorial,
 VueUse and Express — which is also how the django-environ `SECRET_KEY`
 false positive was found and fixed.
