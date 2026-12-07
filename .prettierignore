@@ -5,3 +5,6 @@ coverage
 pnpm-lock.yaml
 *.vsix
 media
+# Downloaded VS Code and compiled runner of the integration test (pnpm test:vsix)
+.vscode-test
+test/integration/out

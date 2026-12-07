@@ -14,6 +14,12 @@ import * as vscode from 'vscode';
 import type { AnalysisResult } from '../../src/core/types';
 import type { DevloomApi } from '../../src/extension';
 
+/** Canonical form for path comparison (Windows paths are case-insensitive). */
+function canonicalPath(p: string): string {
+  const resolved = path.resolve(p);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
 const REQUIRED_COMMANDS = [
   'devloom.analyzeWorkspace',
   'devloom.projectOverview',
@@ -75,7 +81,7 @@ async function main(): Promise<void> {
     throw new Error(`Expected ${workspaceDirs.length} workspace folder(s), got ${opened.length}`);
   }
   opened.forEach((folder, index) => {
-    if (path.resolve(folder.uri.fsPath) !== path.resolve(workspaceDirs[index])) {
+    if (canonicalPath(folder.uri.fsPath) !== canonicalPath(workspaceDirs[index])) {
       throw new Error(
         `Workspace folder ${index} is ${folder.uri.fsPath}, expected ${workspaceDirs[index]}`,
       );
@@ -96,7 +102,7 @@ async function main(): Promise<void> {
           ) {
             return;
           }
-        } else if (path.resolve(published.context.root) !== path.resolve(workspaceDir)) {
+        } else if (canonicalPath(published.context.root) !== canonicalPath(workspaceDir)) {
           return;
         }
         disposable.dispose();
@@ -106,7 +112,7 @@ async function main(): Promise<void> {
       if (cached !== undefined) {
         const cachedMatch = multiRoot
           ? cached.folders !== undefined && cached.folders.length === workspaceDirs.length
-          : path.resolve(cached.context.root) === path.resolve(workspaceDir);
+          : canonicalPath(cached.context.root) === canonicalPath(workspaceDir);
         if (cachedMatch) {
           disposable.dispose();
           resolve(cached);
@@ -197,7 +203,7 @@ async function main(): Promise<void> {
       );
       if (!hasFileFindings) continue;
       const covered = diagnostics.some(([uri]) =>
-        path.resolve(uri.fsPath).startsWith(path.resolve(dir) + path.sep),
+        canonicalPath(uri.fsPath).startsWith(canonicalPath(dir) + path.sep),
       );
       if (!covered) {
         throw new Error(`No Devloom diagnostics resolved under folder ${dir}`);

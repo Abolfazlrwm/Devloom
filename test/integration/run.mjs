@@ -13,7 +13,7 @@
  *   extracted VSIX — the exact bits users get from a release.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -23,6 +23,33 @@ import {
   resolveCliPathFromVSCodeExecutablePath,
   runTests,
 } from '@vscode/test-electron';
+
+/**
+ * How to run the VS Code CLI without a shell.
+ *
+ * On Windows the CLI is a batch file (`bin/code.cmd`). Since the fix for
+ * CVE-2024-27980, Node refuses to spawn .cmd/.bat files without
+ * `shell: true` (spawnSync fails with EINVAL and no output), and a shell
+ * would mangle paths containing spaces. The batch file only sets
+ * ELECTRON_RUN_AS_NODE and runs `<Code.exe> <cli.js>`, so do exactly that.
+ */
+function cliInvocation(cliPath) {
+  if (process.platform !== 'win32' || !/\.(cmd|bat)$/i.test(cliPath)) {
+    return { command: cliPath, args: [], env: process.env };
+  }
+  const script = readFileSync(cliPath, 'utf8');
+  const base = path.dirname(cliPath);
+  const exe = /"%~dp0([^"]+\.exe)"/i.exec(script)?.[1];
+  const cliJs = /"%~dp0([^"]+cli\.js)"/i.exec(script)?.[1];
+  if (exe === undefined || cliJs === undefined) {
+    throw new Error(`cannot derive the VS Code CLI from ${cliPath}`);
+  }
+  return {
+    command: path.resolve(base, exe),
+    args: [path.resolve(base, cliJs)],
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', VSCODE_DEV: '' },
+  };
+}
 
 async function main() {
   const vsixDir = process.env.DEVLOOM_VSIX_DIR;
@@ -73,11 +100,16 @@ async function main() {
   // Install the actual .vsix through the VS Code CLI: proves the artifact is
   // installable, exactly like a user double-clicking it.
   if (vsixFile !== undefined && existsSync(vsixFile)) {
-    const install = spawnSync(cliPath, ['--install-extension', vsixFile], {
+    const cli = cliInvocation(cliPath);
+    const install = spawnSync(cli.command, [...cli.args, '--install-extension', vsixFile], {
       encoding: 'utf8',
+      env: cli.env,
     });
-    if (install.status !== 0) {
-      throw new Error(`VSIX install failed:\n${install.stdout}\n${install.stderr}`);
+    if (install.error !== undefined || install.status !== 0) {
+      throw new Error(
+        `VSIX install failed: ${install.error?.message ?? `exit ${install.status}`}\n` +
+          `${install.stdout ?? ''}\n${install.stderr ?? ''}`,
+      );
     }
     console.log(`[run-integration] installed ${path.basename(vsixFile)} via VS Code CLI`);
   }
