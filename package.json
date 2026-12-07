@@ -2,7 +2,7 @@
   "name": "devloom",
   "displayName": "DEVLOOM — Workspace Doctor",
   "description": "Reads your workspace, diagnoses environment problems, and prescribes fixes — read-only, privacy-first, one small runtime dependency (the YAML parser).",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "publisher": "Abolfazlrwm",
   "license": "MIT",
   "icon": "media/icon.png",

@@ -6,6 +6,85 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0] — The Doctor's Hardening — 2026-12-07
+
+An engineering-audit release: two vulnerability fixes plus hardening,
+false-positive fixes in three checks, CLI exit-code fixes, a 26–67× faster workspace scan, and
+CI baselines so the doctor can gate an existing codebase from day one.
+Every fix ships with a regression test. Reports are unchanged except
+where a finding was wrong.
+
+### Added
+
+- **CLI `--baseline <report.json>`** (alias `-b`): only findings missing
+  from an earlier DEVLOOM JSON report count toward `--fail-on`. Findings
+  are matched by check id, folder, file and title (line numbers are
+  ignored), one-for-one. Reports still list every finding; stderr adds
+  `N new, M known, K resolved` and names each new finding. An unreadable
+  or malformed baseline is a usage error (exit `2`), never a silent pass.
+  See [docs/ci.md](docs/ci.md#adopting-devloom-on-an-existing-codebase-baselines).
+- `pnpm test:coverage` with enforced thresholds; CI uploads the report.
+
+### Security
+
+- **Command injection through copyable fix commands.** Workspace paths,
+  directory names and package names were interpolated into suggested
+  commands inside double quotes (`git rm --cached "<file>"`) or unquoted
+  (`git check-ignore -v <file>`, `makemigrations <app>`). In a cloned
+  repository containing a directory named e.g. `$(curl … | sh)`, pasting
+  the suggested fix executed code. Values are now POSIX single-quoted and
+  `git`/`head` end option parsing with `--`.
+- **The scanner no longer follows directory symlinks or junctions.** A
+  link loop made the walk spin until the file limit, and a link to a
+  directory outside the workspace pulled foreign files into the analysis.
+  Symlinked files (e.g. a linked `.env`) are still analyzed.
+- AI requests are bounded by a 30 s timeout (a stalled connection no
+  longer spins forever) and HTTP errors are explained without echoing the
+  response body.
+- The HTML report declares a restrictive Content-Security-Policy
+  (no scripts, no external fetches).
+- Development tooling: all 21 `pnpm audit` advisories (4 critical,
+  3 high) resolved — vitest 4, scoped overrides for `cross-spawn` and
+  `minimatch`. The shipped extension's production dependencies were not
+  affected. CI and the release workflow now fail on high/critical
+  advisories.
+
+### Fixed
+
+- `tsconfig.extends-missing` (error), `tsconfig.include-missing` and
+  `compose.env-file-missing` (error) reported references that point
+  outside the workspace as missing — e.g. a monorepo package opened on
+  its own whose tsconfig extends `../../tsconfig.base.json`, or
+  `env_file: /etc/app.env`. Such references are now treated as
+  unverifiable and stay silent; backslash separators are accepted.
+- `compose.port-public` never matched RabbitMQ images (typo in the
+  pattern).
+- CLI: a crash (e.g. an unwritable `--output`) exited with `1` — the code
+  for "findings found" — instead of the documented `2`; passing a file
+  instead of a folder analyzed nothing and exited `0`. Both now exit `2`
+  with a clear message.
+- Auto-refresh dropped a file change that happened while an analysis was
+  running, leaving a stale verdict; the change is now retried once the
+  running analysis finishes.
+- `pnpm test:vsix` works on Windows (the editor CLI is launched without a
+  shell; drive-letter case is ignored in path comparisons).
+
+### Performance
+
+- The workspace walk lists each directory once with entry types instead
+  of probing every file with a failing `readdir`. Measured with the CLI
+  on a synthetic tree: 5,000 files 16.8 s → 0.64 s, 20,000 files
+  83.7 s → 1.24 s. Reports are identical before and after.
+
+### Changed
+
+- `@types/vscode` is pinned to the minimum supported editor (`~1.85.0`)
+  so code cannot compile against newer editor APIs; Dependabot ignores
+  typings and toolchain majors that would break that contract or the
+  Node 20.19 CI baseline, and groups routine dev-tooling bumps.
+- GitHub Releases use the matching CHANGELOG section as release notes;
+  the release stops if the tag does not match `package.json`.
+
 ### Docs
 
 - Align the supported security-fix line with package version 0.10.0 and
@@ -13,6 +92,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   remain user-initiated writes).
 - Correct the runtime dependency badge/metadata (`yaml` is the sole runtime dependency) and refresh the contributor test count from the latest CI run.
 - Raise the documented and CI Node.js baseline to 20.19, matching ESLint 10's declared engine requirement.
+- `docs/ci.md` documents baselines and lists the `html` format that the
+  CLI already supported; CONTRIBUTING records the untrusted-input rules.
 
 ## [0.10.0] — The Doctor's Full Sweep — 2026-12-04
 
