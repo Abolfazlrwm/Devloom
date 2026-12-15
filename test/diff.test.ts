@@ -122,6 +122,22 @@ describe('diffLines', () => {
     expect(result.text).toContain('+new 0');
   });
 
+  it.each([-1, 0.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects an invalid context (%s) instead of silently omitting a change',
+    (context) => {
+      expect(() => diffLines('first\nold\nlast\n', 'first\nnew\nlast\n', { context })).toThrow(
+        RangeError,
+      );
+    },
+  );
+
+  it('retains every change and no surrounding lines with zero context', () => {
+    const result = diffLines('first\nold\nlast\n', 'first\nnew\nlast\n', { context: 0 });
+    expect(result.text).toContain('@@ -2,1 +2,1 @@\n-old\n+new\n');
+    expect(result.text).not.toContain(' first\n');
+    expect(result.text).not.toContain(' last\n');
+  });
+
   it('uses the label option in the headers', () => {
     const result = diffLines('a\n', 'b\n', { label: 'config/app.yml' });
     expect(result.text).toContain('--- a/config/app.yml');

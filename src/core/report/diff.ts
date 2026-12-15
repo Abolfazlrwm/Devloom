@@ -14,7 +14,7 @@
 export interface DiffOptions {
   /** Path label used in the `---`/`+++` headers. Defaults to `file`. */
   label?: string;
-  /** Unchanged context lines shown around each hunk. Defaults to 3. */
+  /** Unchanged lines around each hunk. Must be a non-negative integer. Defaults to 3. */
   context?: number;
 }
 
@@ -156,11 +156,13 @@ function groupHunks(ops: Op[], context: number): Hunk[] {
 export function diffLines(before: string, after: string, options: DiffOptions = {}): DiffResult {
   const label = options.label ?? 'file';
   const context = options.context ?? 3;
-  const aLines = splitLines(before);
-  const bLines = splitLines(after);
-
+  if (!Number.isInteger(context) || context < 0) {
+    throw new RangeError('context must be a non-negative integer');
+  }
   if (before === after) return { changed: false, text: '' };
 
+  const aLines = splitLines(before);
+  const bLines = splitLines(after);
   const ops = diffOps(aLines, bLines);
   const hunks = groupHunks(ops, context);
 
