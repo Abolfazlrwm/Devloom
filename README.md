@@ -106,6 +106,11 @@ Next.js, React, Vue, Vite.
 
 ## Install
 
+**Want the editor extension?** [Download the latest VSIX](https://github.com/Abolfazlrwm/Devloom/releases/latest)
+and choose **Extensions → … → Install from VSIX** in VS Code.
+For automated reports, use the [CI guide](docs/ci.md) instead.
+[Baseline tests](test/baseline.test.ts) show why moving a finding to another line does not make it new.
+
 **One line (macOS, Linux, WSL, Git Bash)** — grabs the latest release and
 installs it into whatever editor CLI it finds (`code`, `codium`, ...):
 

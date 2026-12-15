@@ -106,6 +106,11 @@ NestJS، Next.js، React، Vue، Vite.
 
 ## نصب
 
+**افزونهٔ ویرایشگر را می‌خواهی؟** [آخرین بستهٔ VSIX](https://github.com/Abolfazlrwm/Devloom/releases/latest)
+را بگیر و در بخش Extensions گزینهٔ `Install from VSIX` را انتخاب کن.
+برای گزارش خودکار [راهنمای CI](docs/ci.md) را ببین. [آزمون‌های مقایسه](test/baseline.test.ts)
+نشان می‌دهند چرا صرفاً عوض شدن شمارهٔ خط، مورد تازه محسوب نمی‌شود.
+
 **یک خط (macOS، Linux، WSL، Git Bash)** — آخرین نسخه را می‌گیرد و در
 اولین CLI ادیتوری که پیدا کند (`code`، `codium` و...) نصب می‌کند:
 
