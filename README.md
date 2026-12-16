@@ -160,6 +160,9 @@ node dist/cli.js analyze . --baseline devloom-baseline.json  # fail on new findi
 Adopting the doctor on an existing codebase? Commit a JSON report as a
 baseline and CI fails only on findings that are not in it — see
 [baselines in docs/ci.md](docs/ci.md#adopting-devloom-on-an-existing-codebase-baselines).
+Use a different output file for the new report. With `--format json`,
+[`summary.baseline.newIndexes`](docs/ci.md#read-a-comparison-in-json) points to the
+new rows in the full list without hiding previously known findings.
 
 Upload the SARIF file with `github/codeql-action/upload-sarif@v3` and every
 finding becomes a code-scanning alert, rule = finding id. This repository

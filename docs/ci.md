@@ -49,14 +49,37 @@ How matching works:
   it "new".
 - Matching is one-for-one: if the baseline holds one instance of a finding
   and the current run has two, one of them is new.
-- Reports still contain **every** finding; the baseline only changes the
-  verdict. stderr summarizes `N new, M known, K resolved` and lists each
-  new finding.
+- Reports still contain **every** finding. The baseline controls which ones
+  count toward the exit code. stderr summarizes `N new, M known, K resolved`
+  and lists each new finding. JSON also includes the comparison below.
 - An unreadable or malformed baseline (or a SARIF file passed by mistake)
   is a usage error (exit `2`), never a silent pass.
 
 Regenerate the baseline whenever you fix findings, so "resolved" entries
 do not linger and mask a regression later.
+
+### Read a comparison in JSON
+
+Use a separate output file so that the baseline stays available for the next run:
+
+```bash
+node dist/cli.js analyze . --baseline devloom-baseline.json --format json -o current.json
+```
+
+With a baseline, `summary.baseline` describes the comparison. For example:
+
+```json
+{ "new": 1, "known": 2, "resolved": 1, "newIndexes": [2] }
+```
+
+Here the **third** item in `findings` is new. The two other items are known,
+while one older finding no longer occurs. `newIndexes` are zero-based indexes
+into the full `findings` array, in report order. Duplicates are matched one
+at a time. You can reuse the full report as the next baseline.
+
+Without `--baseline` the JSON shape is unchanged. An output that refers to
+the baseline itself, even through another hard link, is a usage error (exit `2`).
+A UTF-8 byte order mark at the start of a baseline is accepted.
 
 ## GitHub Actions: report + fail the build
 

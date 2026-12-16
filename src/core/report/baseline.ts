@@ -53,7 +53,8 @@ function isFingerprintSource(value: unknown): value is FingerprintSource {
 export function parseBaseline(text: string): ParsedBaseline {
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    // A report redirected by some Windows shells starts with a UTF-8 BOM.
+    data = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
   } catch {
     return { error: 'the baseline is not valid JSON' };
   }
@@ -80,6 +81,8 @@ export function parseBaseline(text: string): ParsedBaseline {
 export interface BaselineComparison {
   /** Findings not covered by the baseline, in their original order. */
   newFindings: Finding[];
+  /** Zero-based positions in the full report. Duplicate rows keep separate indexes. */
+  newIndexes: number[];
   /** Number of current findings matched by the baseline. */
   known: number;
   /** Baseline entries with no current match — problems fixed since. */
@@ -97,8 +100,9 @@ export function compareWithBaseline(
 ): BaselineComparison {
   const remaining = new Map(baseline.counts);
   const newFindings: Finding[] = [];
+  const newIndexes: number[] = [];
   let known = 0;
-  for (const finding of findings) {
+  for (const [index, finding] of findings.entries()) {
     const key = fingerprintFinding(finding);
     const available = remaining.get(key) ?? 0;
     if (available > 0) {
@@ -106,9 +110,10 @@ export function compareWithBaseline(
       known += 1;
     } else {
       newFindings.push(finding);
+      newIndexes.push(index);
     }
   }
   let resolved = 0;
   for (const count of remaining.values()) resolved += count;
-  return { newFindings, known, resolved };
+  return { newFindings, newIndexes, known, resolved };
 }

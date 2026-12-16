@@ -1,5 +1,6 @@
 import type { AnalysisResult, FixPreview, Severity } from '../types';
 import { computeHealthScore } from '../doctor/score';
+import type { BaselineComparison } from './baseline';
 import { DEVLOOM_VERSION } from './meta';
 
 interface JsonReport {
@@ -41,6 +42,13 @@ interface JsonReport {
     total: number;
     bySeverity: Record<Severity, number>;
     health: { score: number; grade: string; label: string };
+    /** Supplied only for --baseline. Indexes refer to the unchanged findings array. */
+    baseline?: {
+      new: number;
+      known: number;
+      resolved: number;
+      newIndexes: number[];
+    };
     configuration?: {
       file: string;
       rules: number;
@@ -76,7 +84,7 @@ interface JsonReport {
  * All file paths are workspace-relative with forward slashes, and `.env`
  * values never appear anywhere in the output (only key names do).
  */
-export function buildJsonReport(result: AnalysisResult): string {
+export function buildJsonReport(result: AnalysisResult, comparison?: BaselineComparison): string {
   const bySeverity: Record<Severity, number> = { error: 0, warning: 0, info: 0, hint: 0 };
   for (const finding of result.findings) bySeverity[finding.severity] += 1;
 
@@ -120,5 +128,13 @@ export function buildJsonReport(result: AnalysisResult): string {
       ...(check.folder === undefined ? {} : { folder: check.folder }),
     })),
   };
+  if (comparison !== undefined) {
+    report.summary.baseline = {
+      new: comparison.newFindings.length,
+      known: comparison.known,
+      resolved: comparison.resolved,
+      newIndexes: comparison.newIndexes,
+    };
+  }
   return `${JSON.stringify(report, null, 2)}\n`;
 }

@@ -159,6 +159,10 @@ node dist/cli.js analyze . --baseline devloom-baseline.json  # فقط یافته
 می‌خواهید دکتر را روی یک پروژهٔ موجود به کار بگیرید؟ یک گزارش JSON را به‌عنوان
 baseline کامیت کنید تا CI فقط روی یافته‌هایی شکست بخورد که در آن نیستند — جزئیات در
 [بخش baseline در docs/ci.md](docs/ci.md#adopting-devloom-on-an-existing-codebase-baselines).
+گزارش جدید را در فایلی جدا ذخیره کن. در خروجی JSON،
+[فهرست `summary.baseline.newIndexes`](docs/ci.md#read-a-comparison-in-json)
+جای موارد تازه را در فهرست کامل نشان می‌دهد. شمارش از صفر شروع می‌شود؛
+مثلاً عدد ۲ به مورد سوم اشاره دارد. موارد قبلی هم در گزارش می‌مانند.
 
 فایل SARIF را با `github/codeql-action/upload-sarif@v3` آپلود کنید تا هر
 یافته به یک alert در code scanning تبدیل شود (rule = شناسهٔ یافته). این
