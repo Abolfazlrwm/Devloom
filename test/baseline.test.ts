@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -56,6 +56,11 @@ describe('fingerprintFinding', () => {
 });
 
 describe('parseBaseline', () => {
+  it('reads JSON saved with a UTF-8 byte order mark', () => {
+    const parsed = parseBaseline(`\uFEFF${report([finding()])}`);
+    expect('baseline' in parsed && parsed.baseline.total).toBe(1);
+  });
+
   it('accepts a DEVLOOM JSON report', () => {
     const parsed = parseBaseline(report([finding(), finding()]));
     expect('baseline' in parsed && parsed.baseline.total).toBe(2);
@@ -90,6 +95,7 @@ describe('compareWithBaseline', () => {
     const repeated = finding();
     const result = compareWithBaseline([repeated, repeated], baselineOf([repeated]));
     expect(result.newFindings).toHaveLength(1);
+    expect(result.newIndexes).toEqual([1]);
     expect(result.known).toBe(1);
     expect(result.resolved).toBe(0);
   });
@@ -126,6 +132,54 @@ describe('CLI --baseline', () => {
     expect(parseArgs(['-b', 'b.json']).options?.baseline).toBe('b.json');
     expect(parseArgs(['--baseline']).error).toContain('--baseline needs');
     expect(parseArgs(['--baseline', '--fail-on']).error).toContain('--baseline needs');
+  });
+
+  it('rejects a missing output value before a short option', () => {
+    expect(parseArgs(['-o', '-b', 'saved.json']).error).toContain('--output');
+    expect(parseArgs(['--output', '-f', 'json']).error).toContain('--output');
+  });
+
+  it('protects the input report even when the output is a second name for it', async () => {
+    const input = join(dir, 'saved.json');
+    const alias = join(dir, 'alias.json');
+    const before = report([finding()]);
+    writeFileSync(input, before);
+    linkSync(input, alias);
+    for (const output of [input, alias]) {
+      const code = await main(['analyze', 'test/fixtures/plain', '-b', input, '-o', output]);
+      expect(code).toBe(2);
+      expect(stderr).toContain('different files');
+      expect(readFileSync(input, 'utf8')).toBe(before);
+    }
+  });
+
+  it('writes machine-readable counts and new indexes without dropping known rows', async () => {
+    const path = 'test/fixtures/django-basic';
+    const input = join(dir, 'earlier.json');
+    const output = join(dir, 'later.json');
+    const args = ['analyze', path, '-f', 'json', '--fail-on', 'none'];
+    expect(await main([...args, '-o', output])).toBe(0);
+    const original = JSON.parse(readFileSync(output, 'utf8')) as {
+      summary: object;
+      findings: Finding[];
+    };
+    expect(original.summary).not.toHaveProperty('baseline');
+    expect(original.findings.length).toBeGreaterThan(1);
+    const earlier = report([original.findings[0], finding({ id: 'retired.rule' })]);
+    writeFileSync(input, earlier);
+    expect(await main([...args, '-b', input, '-o', output])).toBe(0);
+    const compared = JSON.parse(readFileSync(output, 'utf8')) as typeof original;
+    expect(compared.findings).toEqual(original.findings);
+    expect(compared.summary).toMatchObject({
+      baseline: {
+        new: original.findings.length - 1,
+        known: 1,
+        resolved: 1,
+        newIndexes: original.findings.slice(1).map((_, index) => index + 1),
+      },
+    });
+    expect(readFileSync(input, 'utf8')).toBe(earlier);
+    expect(parseBaseline(readFileSync(output, 'utf8'))).toHaveProperty('baseline');
   });
 
   it('passes when every finding is already in the baseline', async () => {

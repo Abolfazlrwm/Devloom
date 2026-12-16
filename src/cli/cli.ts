@@ -1,7 +1,12 @@
 import { basename, resolve } from 'node:path';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { analyzeWorkspace } from '../core/analyzer/analyze';
-import { compareWithBaseline, parseBaseline, type Baseline } from '../core/report/baseline';
+import {
+  compareWithBaseline,
+  parseBaseline,
+  type Baseline,
+  type BaselineComparison,
+} from '../core/report/baseline';
 import { buildHtmlReport } from '../core/report/html';
 import { buildJsonReport } from '../core/report/json';
 import { buildMarkdownReport } from '../core/report/markdown';
@@ -82,7 +87,7 @@ export function parseArgs(argv: readonly string[]): ParsedCli {
       continue;
     }
     if (arg === '--output' || arg === '-o') {
-      if (next === undefined || next.startsWith('--')) {
+      if (!next || next.startsWith('-')) {
         return { error: '--output needs a file path' };
       }
       options.output = next;
@@ -90,7 +95,7 @@ export function parseArgs(argv: readonly string[]): ParsedCli {
       continue;
     }
     if (arg === '--baseline' || arg === '-b') {
-      if (next === undefined || next.startsWith('-')) {
+      if (!next || next.startsWith('-')) {
         return { error: '--baseline needs the path of a DEVLOOM JSON report' };
       }
       options.baseline = next;
@@ -172,10 +177,14 @@ interface RenderedReport {
   unplaced?: number;
 }
 
-function render(result: AnalysisResult, format: ReportFormat): RenderedReport {
+function render(
+  result: AnalysisResult,
+  format: ReportFormat,
+  comparison?: BaselineComparison,
+): RenderedReport {
   switch (format) {
     case 'json':
-      return { text: buildJsonReport(result), extension: 'json' };
+      return { text: buildJsonReport(result, comparison), extension: 'json' };
     case 'sarif': {
       const { sarif, unplaced } = buildSarifReport(result);
       return { text: sarif, extension: 'sarif', unplaced };
@@ -202,6 +211,17 @@ async function loadBaseline(path: string): Promise<Baseline | string> {
   return 'error' in parsed ? `invalid baseline ${resolve(path)}: ${parsed.error}` : parsed.baseline;
 }
 
+/** Detect aliases (including hard links) before opening an output for writing. */
+async function sameReportFile(input: string, output: string): Promise<boolean> {
+  if (resolve(input) === resolve(output)) return true;
+  const before = await stat(input, { bigint: true });
+  const after = await stat(output, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  return after !== undefined && before.dev === after.dev && before.ino === after.ino;
+}
+
 async function run(options: CliOptions): Promise<number> {
   // Validate the baseline before spending time on the analysis, and never
   // fall back to "no baseline": a typo must not silently change the verdict.
@@ -210,6 +230,10 @@ async function run(options: CliOptions): Promise<number> {
     const loaded = await loadBaseline(options.baseline);
     if (typeof loaded === 'string') {
       process.stderr.write(`devloom: ${loaded}\n`);
+      return 2;
+    }
+    if (options.output !== undefined && (await sameReportFile(options.baseline, options.output))) {
+      process.stderr.write('devloom: --baseline and --output must refer to different files\n');
       return 2;
     }
     baseline = loaded;
@@ -239,7 +263,9 @@ async function run(options: CliOptions): Promise<number> {
     },
   });
 
-  const report = render(result, options.format);
+  const comparison =
+    baseline === undefined ? undefined : compareWithBaseline(result.findings, baseline);
+  const report = render(result, options.format, comparison);
   if (options.output === undefined) {
     process.stdout.write(report.text);
   } else {
@@ -260,8 +286,6 @@ async function run(options: CliOptions): Promise<number> {
     report.unplaced !== undefined && report.unplaced > 0
       ? ` (${report.unplaced} workspace-level finding${report.unplaced === 1 ? '' : 's'} need a file path for SARIF and are not included)`
       : '';
-  const comparison =
-    baseline === undefined ? undefined : compareWithBaseline(result.findings, baseline);
   const baselineNote =
     comparison === undefined
       ? ''

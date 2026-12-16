@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- With `--baseline` and JSON output, `summary.baseline` records new, known
+  and resolved counts plus zero-based indexes of the new findings. The full
+  list remains available and can be reused as a baseline.
+
+### Fixed
+
+- The CLI now rejects a baseline and output that refer to the same file,
+  including hard links, and no longer consumes a short flag as the output path.
+- Baselines saved with a UTF-8 byte order mark are accepted.
+
 ## [0.11.0] — The Doctor's Hardening — 2026-12-07
 
 An engineering-audit release: two vulnerability fixes plus hardening,
