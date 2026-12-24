@@ -377,7 +377,7 @@
     "@types/node": "^20.16.11",
     "@types/vscode": "^1.85.0",
     "@vitest/coverage-v8": "4.1.12",
-    "@vscode/test-electron": "^3.1.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.0",
     "esbuild": "^0.28.0",
     "eslint": "^10.17.0",
