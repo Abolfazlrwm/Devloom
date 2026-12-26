@@ -24,8 +24,8 @@ updates:
       - dependency-name: '@types/vscode'
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # vitest/vite majors beyond the current line require Node >= 22.12;
-      # CI and releases run on Node 20.19.
+      # vitest 5 expects @types/node 22 or newer, and the typings above follow
+      # the oldest extension host. vite moves together with vitest.
       - dependency-name: 'vitest'
         update-types: ['version-update:semver-major']
       - dependency-name: '@vitest/coverage-v8'
