@@ -26,7 +26,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 20.19.0
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -64,6 +64,14 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Install the oldest Node.js the CLI is built for
+        uses: actions/setup-node@v7
+        with:
+          node-version: 18
+
+      - name: Run the CLI on it
+        run: node dist/cli.js analyze . --format overview --fail-on none
+
   package:
     name: Package VSIX
     runs-on: ubuntu-latest
@@ -79,7 +87,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 20.19.0
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -94,3 +102,49 @@ jobs:
           name: devloom-vsix
           path: '*.vsix'
           if-no-files-found: error
+
+  integration:
+    name: Packaged extension in VS Code (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.9
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Package and unpack the extension
+        run: |
+          pnpm vsix --out "$RUNNER_TEMP/devloom.vsix"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x -bso0 -o"$RUNNER_TEMP/vsix" "$RUNNER_TEMP/devloom.vsix"
+          else
+            unzip -q "$RUNNER_TEMP/devloom.vsix" -d "$RUNNER_TEMP/vsix"
+          fi
+
+      - name: Run it on one folder and on two
+        env:
+          DEVLOOM_VSIX_DIR: ${{ runner.temp }}/vsix/extension
+          DEVLOOM_VSIX_FILE: ${{ runner.temp }}/devloom.vsix
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then display='xvfb-run -a'; fi
+          ${display:-} pnpm test:vsix .
+          ${display:-} pnpm test:vsix test/fixtures/django-basic test/fixtures/node-basic

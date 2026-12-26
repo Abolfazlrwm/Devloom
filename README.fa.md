@@ -250,7 +250,7 @@ baseline کامیت کنید تا CI فقط روی یافته‌هایی شکس�
 
 ## توسعه
 
-نیازمند Node.js نسخهٔ 20.19 به بالا و pnpm 9 (حداقل نسخهٔ موردنیاز ESLint 10 و Vite 7).
+نیازمند Node.js نسخهٔ 24.5 به بالا و pnpm 9 (حداقل نسخهٔ موردنیاز `@vscode/test-electron`).
 
 ```bash
 pnpm install --frozen-lockfile

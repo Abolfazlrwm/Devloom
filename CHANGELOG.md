@@ -18,6 +18,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   including hard links, and no longer consumes a short flag as the output path.
 - Baselines saved with a UTF-8 byte order mark are accepted.
 
+### Changed
+
+- Development and CI use Node.js 24, because `@vscode/test-electron` 4 needs
+  24.5 or newer. The extension and the CLI are still built for Node.js 18, and
+  CI runs the CLI on it.
+- CI runs the packaged VSIX in a real VS Code on Linux and Windows.
+
 ## [0.11.0] — The Doctor's Hardening — 2026-12-07
 
 An engineering-audit release: two vulnerability fixes plus hardening,

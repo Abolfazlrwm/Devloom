@@ -99,7 +99,7 @@ jobs:
       - uses: pnpm/action-setup@v6
         with: { version: 9.15.9 }
       - uses: actions/setup-node@v7
-        with: { node-version: 20, cache: pnpm }
+        with: { node-version: 24, cache: pnpm }
       - run: npm install -g pnpm@9.15.9 && pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Run the doctor

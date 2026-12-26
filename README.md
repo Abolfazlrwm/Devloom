@@ -251,7 +251,7 @@ Full policy: [SECURITY.md](SECURITY.md).
 
 ## Development
 
-Requires Node.js 20.19+ and pnpm 9 (ESLint 10's minimum Node version).
+Requires Node.js 24.5+ and pnpm 9 (`@vscode/test-electron`'s minimum Node version).
 
 ```bash
 pnpm install --frozen-lockfile

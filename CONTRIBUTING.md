@@ -4,7 +4,7 @@ Thanks for your interest in making the Workspace Doctor better.
 
 ## Development setup
 
-Requirements: **Node.js 20.19+**, **pnpm 9** (ESLint 10 requires Node.js 20.19+).
+Requirements: **Node.js 24.5+**, **pnpm 9** (`@vscode/test-electron` requires Node.js 24.5+).
 
 ```bash
 git clone https://github.com/Abolfazlrwm/Devloom.git

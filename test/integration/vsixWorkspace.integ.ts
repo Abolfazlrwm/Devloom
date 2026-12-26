@@ -11,6 +11,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { parseJsonc } from '../../src/core/doctor/jsonc';
 import type { AnalysisResult } from '../../src/core/types';
 import type { DevloomApi } from '../../src/extension';
 
@@ -167,9 +168,8 @@ async function main(): Promise<void> {
     throw new Error('.devloomrc.json is present but the analysis reports no configuration usage');
   }
   if (hasRc) {
-    const rawRc = JSON.parse(
-      fs.readFileSync(path.join(rcFolders[0], '.devloomrc.json'), 'utf8'),
-    ) as {
+    const rcText = fs.readFileSync(path.join(rcFolders[0], '.devloomrc.json'), 'utf8');
+    const rawRc = parseJsonc(rcText).value as {
       rules?: Record<string, string>;
       ignore?: string[];
     };
