@@ -57,7 +57,8 @@ async function main() {
   const rawArgs = process.argv.slice(2);
   const outIndex = rawArgs.indexOf('--out');
   const outputDir = outIndex >= 0 ? rawArgs[outIndex + 1] : undefined;
-  const workspaceDirs = rawArgs.filter((arg, index) => arg !== '--out' && index !== outIndex + 1);
+  const workspaceDirs =
+    outIndex >= 0 ? rawArgs.filter((_, i) => i !== outIndex && i !== outIndex + 1) : rawArgs;
 
   if (vsixDir === undefined || !existsSync(vsixDir)) {
     throw new Error('DEVLOOM_VSIX_DIR must point at the extracted VSIX extension folder');

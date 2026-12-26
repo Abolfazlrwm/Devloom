@@ -134,7 +134,11 @@ jobs:
       - name: Package and unpack the extension
         run: |
           pnpm vsix --out "$RUNNER_TEMP/devloom.vsix"
-          unzip -q "$RUNNER_TEMP/devloom.vsix" -d "$RUNNER_TEMP/vsix"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z x -bso0 -o"$RUNNER_TEMP/vsix" "$RUNNER_TEMP/devloom.vsix"
+          else
+            unzip -q "$RUNNER_TEMP/devloom.vsix" -d "$RUNNER_TEMP/vsix"
+          fi
 
       - name: Run it on one folder and on two
         env:
