@@ -145,8 +145,6 @@ jobs:
           DEVLOOM_VSIX_DIR: ${{ runner.temp }}/vsix/extension
           DEVLOOM_VSIX_FILE: ${{ runner.temp }}/devloom.vsix
         run: |
-          mkdir "$RUNNER_TEMP/sample"
-          echo '{ "name": "sample", "version": "1.0.0" }' >"$RUNNER_TEMP/sample/package.json"
           if [ "$RUNNER_OS" = Linux ]; then display='xvfb-run -a'; fi
           ${display:-} pnpm test:vsix .
-          ${display:-} pnpm test:vsix . "$RUNNER_TEMP/sample"
+          ${display:-} pnpm test:vsix test/fixtures/django-basic test/fixtures/node-basic
